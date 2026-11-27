@@ -65,6 +65,7 @@ Se resuelven leyendo la sección de QA del peer doc del proyecto (`CLAUDE.md` o 
 | `{{background_tasks_ui}}` | Pantalla donde se lanzan a mano las tareas en segundo plano, si existe. |
 | `{{payment_test_data}}` | Datos de pago de pruebas (pasarela en modo test). |
 | `{{mail_capture_ui}}` | Buzón web que captura el correo que envía el stand (p. ej. Mailpit en `http://localhost:8025`), si el proyecto lo tiene. Ver §3 bis. |
+| `{{qa_files_dir}}` | Carpeta de QA, fuera de las del usuario, para lo que descarga, lo que sube y las capturas de los pasos clave de cada ronda (§3). Sin ella, usa tu carpeta de trabajo. |
 | `{{report_target}}` | Sesión de Code destinataria (la nombra quien encarga la ronda). |
 | `{{qa_reports_dir}}` | Carpeta persistente dentro del proyecto donde se guardan los informes de QA (p. ej. `docs/qa-informes/`). Nunca una carpeta temporal. |
 | `{{qa_workdir}}` | Directorio de trabajo PROPIO de la sesión de QA, fuera del repo, configurado sin el servidor del índice de código (ver §1, paso 0). |
@@ -104,6 +105,15 @@ Prueba como un usuario alfa: flujos completos, no pantallas sueltas. Para cada b
 4. **Aplica los criterios de calidad** (incluidos R20, que se entienda sin ayuda, sin siglas ni códigos sin explicar; R21, lo importante primero en cada lista; R22, el mismo orden y nombre de columnas en las listas hermanas, y R23, la ficha de una persona según lo que hace su rol) de `references/auditoria-responsive-clics.md` a cada pantalla del encargo: se miden, no se opinan. Para lo estético (jerarquía, espaciado, tipografía, equilibrio), carga `{{design_skill}}` y propón con sus principios, siempre dentro del tema del negocio.
 5. **Reglas de dominio visibles desde la UI**: las saca del peer doc (zona horaria del negocio, moneda configurada y nunca fija, producto agnóstico al sector, reglas fiscales…). Si la UI contradice una regla del peer doc, es un hallazgo aunque «funcione».
 6. **En la matriz del encargo** (por defecto, móvil y escritorio en el idioma por defecto): repite las pantallas en cada combinación; un fallo que solo sale en una, se reporta con esa combinación.
+
+**Actúa como la persona: ratón y teclado de verdad; el guion, solo para medir.** Cada acción del flujo —pulsar, escribir, elegir en un desplegable, arrastrar, tabular, enviar un formulario, navegar— la haces con las herramientas de puntero y de teclado del navegador, sobre lo que se ve en pantalla. El JavaScript de la página queda para LEER (medidas, colores, contraste, textos, si hay desplazamiento lateral, qué tiene el foco) y nunca para accionar: ni `.click()`, ni eventos fabricados, ni rellenar campos por su valor, ni llamar a la aplicación por dentro. El porqué son tres cosas que ya han pasado:
+- **Un clic por guion no prueba lo que vive el usuario.** Se salta que el control esté a la vista, que no lo tape otra capa, que su área se pueda pulsar con el dedo, que reciba el foco, y el historial del navegador que deja una pulsación real. Lo que pasa «por guion» puede no funcionar con la mano, y al revés: un clic fabricado ha producido hallazgos falsos (una vuelta atrás que ningún usuario provoca) que costaron una ronda de Code.
+- **Quien te ha encargado la validación tiene que poder verla.** Si mira tu navegador mientras trabajas, debe ver recorrer las pantallas; una ronda hecha por guion no se distingue, desde fuera, de una que no ha pasado por la interfaz.
+- **El veredicto es de la pantalla.** Lo que afirmes en el informe tiene que haberse visto en ella con una acción real.
+
+Si una herramienta no consigue accionar un control con entrada real (hay casos, `references/tecnicas-navegador.md` §4 y §14), inténtalo antes por teclado; si aun así recurres a un guion, **ese paso se declara en el informe** («accionado por guion: <control>») y no cuenta como comprobación de que el control se puede usar: márcalo «no cubierto» en clics y teclado.
+
+**Deja prueba de los pasos clave.** De cada operación con efecto (crear, guardar, activar, pagar, eliminar) guarda una captura del antes y otra del resultado en `{{qa_files_dir}}`, con el número del punto del encargo en el nombre, y cítalas en el informe. Las capturas de una ronda se pueden borrar al cerrar la siguiente.
 
 **Cuatro mediciones fijas en CADA pantalla que pises, la pida o no el encargo.** Son de tu oficio, no de un encargo concreto: quien valida un pago también ve un botón ilegible o un texto cortado, y si no lo anota nadie lo hará. En cada pantalla que recorras, en escritorio y en móvil (375 px; tableta si el encargo la incluye) y en cada modo del tema que tenga el stand:
 - **Contraste medido**, no estimado: texto normal 4,5:1 y texto grande o iconos 3:1, con el fondo real (opacidades y capas incluidas). También lo que suele escaparse: botones desactivados, avisos, textos de ayuda emergentes, estados vacíos, texto sobre imagen.
@@ -197,7 +207,7 @@ QA <encargo> — <veredicto en una frase>
 ━━ FALLOS (por prioridad) ━━
 F1 <CRÍTICO|ALTO|MEDIO|BAJO>. <qué pasa, en una frase>
    Reproducción: <pasos en la UI, URL, datos usados>
-   Evidencia: <texto visto / respuesta HTTP / línea de log>
+   Evidencia: <texto visto en pantalla / captura (fichero) / medida leída>
    Hipótesis: <qué crees que pasa, si lo sabes>
    Impacto: <bug | UX | hueco de test | doc/i18n> · Propuesta: <qué cambiaría>
 ━━ DUDAS ━━ (dato ambiguo o decisión de diseño; di qué falta para cerrarla)
@@ -205,6 +215,7 @@ F1 <CRÍTICO|ALTO|MEDIO|BAJO>. <qué pasa, en una frase>
 ━━ CORREO ━━ (cada correo revisado en el buzón «Link Check» y las recomendaciones de «HTML Check», §3 bis)
 ━━ USABILIDAD Y ESTÉTICA ━━ (propuestas numeradas y concretas)
 ━━ CRITERIOS DEL USUARIO ━━ (sus palabras literales, entre comillas)
+━━ CÓMO SE PROBÓ ━━ (todo con ratón y teclado reales, o qué pasos se accionaron por guion y por qué; capturas de los pasos clave)
 ━━ ESTADO DEL STAND ━━ (qué restauraste y qué datos de prueba quedan)
 ```
 

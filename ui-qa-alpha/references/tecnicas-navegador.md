@@ -16,11 +16,12 @@ Aprendidas en rondas reales. Cada una evita un error que ya pasó. Las direccion
 11. Coordenadas y capturas
 12. Lectura de estado sin escribir
 13. Comprobaciones por guion: nombre accesible y textos buscados
+14. Acciones reales, mediciones por guion
 
 ## 1. Navegador y host
 - Usa el navegador que indique el usuario; si no dice nada, el integrado de la herramienta.
 - Siempre `{{stand_url}}` (local). `{{stand_url_public}}` solo para lo que depende del host real, sin iniciar sesión (`SKILL.md` §2). Comprueba la instancia con `{{version_endpoint}}`.
-- Para leer, prefiere el texto de la página, el árbol de accesibilidad o JavaScript; la captura, solo para estética y coordenadas.
+- Para LEER, prefiere el texto de la página, el árbol de accesibilidad o JavaScript; la captura, para estética, coordenadas y como prueba de los pasos clave. Para ACTUAR, ratón y teclado reales (§14).
 
 ## 2. Recargas en caliente
 Un stand de desarrollo recarga en caliente cuando Code edita. Síntomas: página en negro con errores de contexto en consola, texto vacío, errores 500 o «servicio no disponible» puntuales. No es un fallo de la app si una recarga lo arregla: recarga y repite. Pero si una operación falló durante un reinicio, **comprueba si se aplicó igualmente** (ya pasó: el aviso decía error y la cancelación sí se había aplicado); eso sí es un hallazgo.
@@ -31,8 +32,9 @@ Un stand de desarrollo recarga en caliente cuando Code edita. Síntomas: página
 - El primer render tras el login puede llegar sin el perfil cargado: si un formulario aparece vacío, recarga antes de concluir, y anótalo como DUDA de carrera si el usuario podría sobrescribir sus datos.
 
 ## 4. Controles de Radix
-- Un click sintético en el trigger no abre un `Select`. Usa `trigger.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,pointerType:'mouse',button:0}))`, espera unos 700 ms y haz `.click()` en el `[role=option]`.
-- Los combobox con buscador se abren mejor con un click real por coordenadas, escribiendo después con el teclado.
+- Ábrelos como una persona: un clic real por coordenadas sobre el trigger (o el foco con Tab y Espacio/Enter), y elige la opción con otro clic real o con las flechas y Enter. Un `.click()` de guion sobre el trigger no abre un `Select`, y eso no es un fallo de la app.
+- Los combobox con buscador: clic real por coordenadas y escribir con el teclado.
+- Solo si la herramienta no logra abrirlo con entrada real, el último recurso es `trigger.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,pointerType:'mouse',button:0}))`, esperar unos 700 ms y `.click()` en el `[role=option]`; ese paso se declara en el informe como accionado por guion (§14).
 - El valor real está en el `<select>` oculto que acompaña al trigger; compáralo con el texto del trigger. Un trigger vacío (atributo `data-placeholder`) con el formulario aparentemente rellenado es un fallo visible.
 - Menús de acciones: botón con nombre accesible tipo «Acciones»; las opciones son `[role=menuitem]`.
 
@@ -85,3 +87,11 @@ Un guion propio que recorre la página es rápido, pero su veredicto vale lo que
 - **Textos buscados**: antes de reportar «no aparece el aviso», confirma en una captura o leyendo la pantalla cuál es el texto real de ese estado. Un guion que busca el texto de otra pantalla da «no sale» aunque el aviso esté.
 *Porqué: un falso FALLO cuesta una ronda de Code buscando lo que no existe y resta crédito a los hallazgos reales.*
 
+## 14. Acciones reales, mediciones por guion
+La regla y su porqué están en `SKILL.md` §3. En la práctica:
+- **Accionar**: clic por coordenadas tomadas de una captura reciente (§11), escritura con el teclado, Tab/Mayús+Tab para moverse, Enter/Espacio para activar, Escape para cerrar, y la herramienta de formularios para rellenar campos. Tras cada navegación o desplazamiento, captura nueva antes de pulsar.
+- **Medir**: `getBoundingClientRect()`, estilos calculados, color de un píxel, `document.activeElement`, anchos de desplazamiento. Leer no cambia nada en la página.
+- **Lo que no vale como acción**: `.click()`, `dispatchEvent`, asignar `value` a un campo, cambiar `location` desde un guion para saltarse un enlace, llamar a `fetch` o a funciones de la aplicación. Los observadores de §6 a §8 (avisos efímeros, peticiones, PDF en memoria) escuchan, no accionan: siguen siendo válidos.
+- **Si no hay otra vía**: prueba primero el teclado; si recurres a un guion, anótalo en «Cómo se probó» con el control y el motivo, y no des por comprobado que ese control se puede usar con el ratón o con el dedo.
+- **Capturas de los pasos clave**: antes y después de cada operación con efecto, en `{{qa_files_dir}}`, nombradas por el punto del encargo.
+*Porqué: una ronda accionada por guion puede dar por bueno lo que el usuario no consigue hacer, ha dado hallazgos falsos, y quien la encarga no puede verla.*
