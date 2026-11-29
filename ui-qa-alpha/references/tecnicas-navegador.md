@@ -142,7 +142,7 @@ y se vuelve a instalar): con el JavaScript de la página,
 3. Mira qué capturó:
    - **un blob** (`window.__blobs` no vacío): la página generó el fichero (PDF, JSON). Ya lo tienes;
    - **una dirección** (`__blobs` vacío y `__bloqueadas` con un `href` que no es `blob:`): suele ser una dirección
-     firmada de la aplicación, en un enlace con `download`. Léela desde la propia página (`fetch(href)`, que lleva tu
+     firmada de la aplicación, en un enlace con `download` (p. ej. las exportaciones de cursos de Formación). Léela desde la propia página (`fetch(href)`, que lleva tu
      sesión) y tendrás el blob. Si la dirección caduca, hazlo en el acto;
    - **nada** en ninguna de las dos: la aplicación descarga sin enlace (cambiando `location` o con `window.open`) y el
      ayudante no lo ve, así que el navegador SÍ bajaría el fichero. No pulses: pregúntale a Code por otra vía (otro
@@ -178,6 +178,10 @@ Es la única excepción a «el guion solo mide» (§14): el clic sigue siendo tu
   referencia del elemento.
 - Un fichero grande (decenas de MB) va bien por el puente. No guardes ficheros en `localStorage` salvo pequeños
   (~5 MB de límite) y retíralos al acabar.
+
+**Parar el puente**: con Ctrl+C donde corre o por su PID (`ss -ltnp | grep 8765` lo da; después `kill <pid>`). Nunca
+con `pkill -f servidor_ficheros.py`: el patrón coincide también con la orden que lo escribe, y te cierra tu propia
+sesión de terminal.
 
 **Al cerrar la ronda**: Descargas sin nada tuyo; en `{{qa_files_dir}}`, solo lo que vayas a necesitar después; el puente,
 parado si no lo vas a usar.
