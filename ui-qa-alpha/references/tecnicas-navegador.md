@@ -126,8 +126,11 @@ en su carpeta de Descargas. Para eso la skill trae cuatro ayudantes en `scripts/
 
 **0. El puente, una vez por sesión** (fuera del navegador):
 `python3 <skill>/scripts/servidor_ficheros.py --dir {{qa_files_dir}} --origin {{stand_url}} &`
-Compruébalo con `curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8765/_ayudantes/sube-fichero.js` (200). Si
-la página está en otra dirección del stand, añade otro `--origin`.
+Compruébalo con `curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8765/_ayudantes/sube-fichero.js` (200). Un
+`--origin` por cada dirección cuyas páginas lo usen, EXACTA como la enseña la barra (`localhost` y `127.0.0.1` son
+orígenes distintos): el stand y, si vas a guardar adjuntos del buzón de captura, `{{mail_capture_ui}}`. Un POST sin
+cabecera `Origin` se rechaza (con curl, añade `-H "Origin: <dirección>"`). Si el puerto está ocupado (un puente anterior),
+para ese y arranca el de la skill.
 
 **Instalar un ayudante en la página** (con la página ya cargada; tras una navegación completa o una recarga se pierde
 y se vuelve a instalar): con el JavaScript de la página,
@@ -139,8 +142,11 @@ y se vuelve a instalar): con el JavaScript de la página,
 3. Mira qué capturó:
    - **un blob** (`window.__blobs` no vacío): la página generó el fichero (PDF, JSON). Ya lo tienes;
    - **una dirección** (`__blobs` vacío y `__bloqueadas` con un `href` que no es `blob:`): suele ser una dirección
-     firmada de la aplicación. Léela desde la propia página (`fetch(href)`, que lleva tu sesión) y tendrás el blob. Si
-     la dirección caduca, hazlo en el acto.
+     firmada de la aplicación, en un enlace con `download`. Léela desde la propia página (`fetch(href)`, que lleva tu
+     sesión) y tendrás el blob. Si la dirección caduca, hazlo en el acto;
+   - **nada** en ninguna de las dos: la aplicación descarga sin enlace (cambiando `location` o con `window.open`) y el
+     ayudante no lo ve, así que el navegador SÍ bajaría el fichero. No pulses: pregúntale a Code por otra vía (otro
+     control, o que te deje el fichero en la carpeta de QA).
 4. Guárdalo en la carpeta de QA: `fetch('http://127.0.0.1:8765/<nombre>', {method: 'POST', body: <blob>})`. El nombre
    es el del enlace (`__bloqueadas[i][1]`) o el tuyo con el prefijo del encargo (`271e-paquete.zip`).
 5. Comprueba fuera del navegador: `ls -l {{qa_files_dir}}/<nombre>` (tamaño distinto de cero) y, si es un ZIP,

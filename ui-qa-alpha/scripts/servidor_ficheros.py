@@ -7,15 +7,18 @@
 - GET  /_ayudantes/<js>   entrega un ayudante de esta skill (intercepta-descargas.js, sube-fichero.js, sube-blob.js).
 - POST /<nombre>          guarda en la carpeta de QA el cuerpo recibido (una descarga interceptada).
 
-Solo escucha en 127.0.0.1 y solo atiende a las páginas del stand (`--origin`, repetible): otra web abierta en el mismo
-navegador no puede leer ni escribir en la carpeta. El nombre se queda en su último tramo (sin carpetas) y no puede
-empezar por punto. Ctrl+C para pararlo.
+Solo escucha en 127.0.0.1 y solo atiende a las páginas del stand (`--origin`, repetible, EXACTO como lo enseña la barra
+de direcciones: `localhost` y `127.0.0.1` son orígenes distintos): otra web abierta en el mismo navegador no puede leer ni
+escribir en la carpeta, y un POST sin cabecera `Origin` se rechaza (para probarlo con curl, añade `-H "Origin: ..."`).
+El nombre llega codificado en la dirección y se descodifica (espacios, ñ, tildes); se queda en su último tramo (sin
+carpetas) y no puede empezar por punto. Ctrl+C para pararlo.
 """
 import argparse
 import http.server
 import os
 import socketserver
 import sys
+from urllib.parse import unquote
 
 AYUDANTES = os.path.dirname(os.path.abspath(__file__))
 
@@ -55,7 +58,7 @@ def main():
             self.end_headers()
 
         def translate_path(self, path):
-            ruta = path.split("?", 1)[0]
+            ruta = unquote(path.split("?", 1)[0])
             if ruta.startswith("/_ayudantes/"):
                 return os.path.join(AYUDANTES, os.path.basename(ruta))
             return os.path.join(carpeta, os.path.basename(ruta))
@@ -63,7 +66,7 @@ def main():
         def do_POST(self):
             if not self._origen_valido()[0]:
                 self.send_response(403); self.end_headers(); return
-            nombre = os.path.basename(self.path.split("?", 1)[0])
+            nombre = os.path.basename(unquote(self.path.split("?", 1)[0]))
             if not nombre or nombre.startswith("."):
                 self.send_response(400); self.end_headers(); return
             largo = int(self.headers.get("Content-Length", 0))
@@ -73,7 +76,12 @@ def main():
             print(f"Guardado {nombre} ({largo} bytes)", flush=True)
 
     socketserver.TCPServer.allow_reuse_address = True
-    with socketserver.TCPServer(("127.0.0.1", a.port), Puente) as s:
+    try:
+        servidor = socketserver.TCPServer(("127.0.0.1", a.port), Puente)
+    except OSError:
+        sys.exit(f"El puerto {a.port} ya está ocupado (¿otro puente, o uno antiguo?): páralo o usa --port y "
+                 f"window.__puente = 'http://127.0.0.1:<puerto>/' en la página.")
+    with servidor as s:
         print(f"Puente en http://127.0.0.1:{a.port}/ → {carpeta} (orígenes: {', '.join(sorted(origenes))})", flush=True)
         s.serve_forever()
 
