@@ -9,7 +9,7 @@ Aprendidas en rondas reales. Cada una evita un error que ya pasó. Las direccion
 4. Controles de Radix (select, combobox, menús)
 5. Diálogos: cerrar sin disparar acciones
 6. Toasts efímeros
-7. Registrar peticiones
+7. Registrar peticiones: solo si Code lo pide
 8. PDFs sin descargar
 9. Pasarela de pago de pruebas (Stripe Checkout)
 10. Tareas en segundo plano
@@ -17,6 +17,7 @@ Aprendidas en rondas reales. Cada una evita un error que ya pasó. Las direccion
 12. Lectura de estado sin escribir
 13. Comprobaciones por guion: nombre accesible y textos buscados
 14. Acciones reales, mediciones por guion
+15. Probar «Atrás» sin engañarte con el historial de la pestaña
 
 ## 1. Navegador y host
 - Usa el navegador que indique el usuario; si no dice nada, el integrado de la herramienta.
@@ -48,13 +49,16 @@ window.__toasts=[]; new MutationObserver(()=>{document.querySelectorAll('[data-s
 ```
 Si el toast sale al cargar una página, navega y sondea de inmediato durante unos 8 s recogiendo `[data-sonner-toast]`. Cuenta los toasts: dos avisos para un mismo hecho (uno con un código en crudo) es un hallazgo.
 
-## 7. Registrar peticiones
-**No lo uses para dar un veredicto**: la evidencia es la pantalla. Si necesitas saber qué devuelve el servidor, pídeselo a Code (SKILL.md §2).
-Envuelve `fetch` para capturar estado y cuerpo de lo que interese:
+## 7. Registrar peticiones: solo si Code lo pide
+Tu rol no lee la API (`SKILL.md` §2): la evidencia es la pantalla, y lo que el servidor devuelve se lo preguntas a Code.
+La única excepción es que **Code te pida** capturar lo que la página envía o recibe para reproducir un síntoma concreto
+(un guardado que no surte efecto, una pantalla que pide dos veces lo mismo). Entonces, y solo en esa página, envuelve
+`fetch` para registrar la ruta, el estado y el cuerpo, y entrega lo registrado tal cual a Code, sin interpretarlo como
+veredicto:
 ```js
 window.__log=[]; const of=window.fetch; window.fetch=async(...a)=>{const r=await of(...a); try{const u=typeof a[0]==='string'?a[0]:a[0].url; if(/checkout|cart/.test(u)) r.clone().text().then(t=>window.__log.push({u,s:r.status,b:t}));}catch(e){} return r;};
 ```
-Ajusta la expresión a las rutas que pruebes. Se pierde al navegar: reinstálalo en cada página. En un PUT o POST registra también el cuerpo enviado (`a[1].body`): así se ve si se iba a guardar algo indebido sin llegar a guardarlo.
+Ajusta la expresión a la ruta que te indique Code. Se pierde al navegar: reinstálalo en cada página. En «Cómo se probó» di que hubo captura y a petición de quién.
 
 ## 8. PDFs sin descargar
 Intercepta la creación del blob y bloquea la descarga:
@@ -78,8 +82,9 @@ En `{{background_tasks_ui}}`, localiza el botón de ejecutar ahora de la tarjeta
 Las capturas pueden ir escaladas respecto al viewport: calcula con `getBoundingClientRect()` por la razón de escala. Tras navegar o hacer scroll, toma una captura nueva antes de un click por coordenadas.
 
 ## 12. Lectura de estado sin escribir
-- No consultes las API: la evidencia es la pantalla. Lo que no se ve, pídeselo a Code.
-- Logs y base de datos, solo con `{{read_commands}}` y solo lectura.
+- Leer el estado de la PÁGINA (medidas, estilos, foco, textos) sí: es lo que ve el usuario (§13, §14).
+- La API, los logs y la base de datos, no: la evidencia es la pantalla y lo que no se ve se lo pides a Code (`SKILL.md`
+  §2). La única captura de peticiones permitida es la de §7, a petición de Code.
 
 ## 13. Comprobaciones por guion: nombre accesible y textos buscados
 Un guion propio que recorre la página es rápido, pero su veredicto vale lo que su criterio, y dos fallos de criterio ya acabaron en hallazgos retirados:
@@ -95,3 +100,12 @@ La regla y su porqué están en `SKILL.md` §3. En la práctica:
 - **Si no hay otra vía**: prueba primero el teclado; si recurres a un guion, anótalo en «Cómo se probó» con el control y el motivo, y no des por comprobado que ese control se puede usar con el ratón o con el dedo.
 - **Capturas de los pasos clave**: antes y después de cada operación con efecto, en `{{qa_files_dir}}`, nombradas por el punto del encargo.
 *Porqué: una ronda accionada por guion puede dar por bueno lo que el usuario no consigue hacer, ha dado hallazgos falsos, y quien la encarga no puede verla.*
+
+## 15. Probar «Atrás» sin engañarte con el historial de la pestaña
+
+Para R29, la prueba de «Atrás» se hace en una **pestaña nueva** o con pocas entradas: mira `navigation.entries().length`
+(solo leer) y cambia de pestaña antes de llegar a 50. Con el historial lleno, el navegador descarta entradas, y si una
+ventana se abrió por guion (`.click()`) marca como prescindible la entrada de debajo: «Atrás» salta de más y parece un
+fallo del producto que no lo es. Un hallazgo de historial solo vale reproducido con clics de ratón reales en una pestaña
+con sitio; anota en «Cómo se probó» la pestaña y el número de entradas.
+*Porqué: ya se reportó como fallo del producto un «Atrás» que causaba el tope de historial de la pestaña de QA.*
