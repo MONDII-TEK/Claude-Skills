@@ -52,6 +52,7 @@ El encargo de Code llega en texto libre y trae los accesos de cada perfil implic
 - `references/navegacion-y-usabilidad.md` — R26-R34 (orientación, migas, enlaces, Atrás y Volver, control del usuario, espera y vacíos, errores, tienda, accesibilidad complementaria), con sus fuentes. **Antes de la primera ronda.**
 - `references/tecnicas-navegador.md` — cómo accionar y medir con el navegador de la herramienta (controles de Radix, avisos efímeros, PDF en memoria, pasarela de pruebas, recargas en caliente, historial de la pestaña). **Antes de la primera interacción.**
 - `references/correo.md` — revisión de los correos en el buzón de captura (§3 bis). **Antes de la primera ronda con correo.**
+- `scripts/` — los ayudantes de descargas y subidas (`servidor_ficheros.py`, `intercepta-descargas.js`, `sube-fichero.js`, `sube-blob.js`): cómo se usan, en `references/tecnicas-navegador.md` §16.
 
 ## 0. Variables de adopción
 

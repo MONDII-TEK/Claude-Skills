@@ -115,29 +115,65 @@ con sitio; anota en «Cómo se probó» la pestaña y el número de entradas.
 
 Las resuelves tú; si algo falla, a Code (`SKILL.md` «Tus dudas, a Code»), nunca al usuario. **Una descarga nunca se le
 presenta al usuario**: ni el diálogo de «guardar como», ni un permiso de descarga que aprobar, ni un fichero esperando
-en su carpeta de Descargas. Lo que el usuario vería ahí es trabajo tuyo que le llega a él.
+en su carpeta de Descargas. Para eso la skill trae cuatro ayudantes en `scripts/` (el método con el que QA ya lo hace):
+
+| Ayudante | Qué hace |
+|---|---|
+| `servidor_ficheros.py` | el puente entre la página y `{{qa_files_dir}}`, en `127.0.0.1:8765`: entrega ficheros (GET), guarda lo que le mandas (POST) y sirve los otros tres ayudantes en `/_ayudantes/`. Solo atiende a las páginas del stand. |
+| `intercepta-descargas.js` | en la página: cada blob creado queda en `window.__blobs` y cada enlace de descarga, en vez de bajar, se apunta en `window.__bloqueadas` (`[hora, nombre, dirección completa]`). |
+| `sube-fichero.js` | en la página: el clic real sobre el control de subida entrega el fichero de `{{qa_files_dir}}` que digas en `window.__siguiente`, sin abrir el selector del sistema. |
+| `sube-blob.js` | en la página: entrega al control de subida lo que la página acaba de «descargar» (`__blobs[0]`), para reimportarlo sin pasar por disco. |
+
+**0. El puente, una vez por sesión** (fuera del navegador):
+`python3 <skill>/scripts/servidor_ficheros.py --dir {{qa_files_dir}} --origin {{stand_url}} &`
+Compruébalo con `curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8765/_ayudantes/sube-fichero.js` (200). Si
+la página está en otra dirección del stand, añade otro `--origin`.
+
+**Instalar un ayudante en la página** (con la página ya cargada; tras una navegación completa o una recarga se pierde
+y se vuelve a instalar): con el JavaScript de la página,
+`(0,eval)(await (await fetch('http://127.0.0.1:8765/_ayudantes/<ayudante>.js')).text())` → responde `instalado`.
 
 **Descargar** (un paquete exportado, el paquete modelo, un PDF, un ZIP de cursos):
-1. Antes de pulsar, deja la página lista para que la descarga NO llegue al navegador: intercepta la creación del
-   blob y el clic del enlace de descarga (como en §8) o, si la descarga es una dirección firmada, toma esa dirección.
-2. Pulsa la acción de descarga con entrada real (el clic lo das tú; lo que se intercepta es solo el guardado).
-3. Guarda el contenido directamente en `{{qa_files_dir}}` —desde el blob capturado o desde la dirección firmada—, con
-   el nombre que da la aplicación, y comprueba que el tamaño no es cero. Un PDF, mejor leído en memoria (§8).
-4. Para revisar su contenido, ábrelo desde ahí: un ZIP se lista o se descomprime en una subcarpeta de
-   `{{qa_files_dir}}`. Es un documento que la aplicación te entrega, no código (§2 de `SKILL.md`), y se juzga como
-   usuario: qué trae, si se entiende, si coincide con la pantalla.
-5. Si pese a todo el navegador abre un diálogo de descarga o el fichero cae en Descargas, ciérralo sin guardar o
-   saca el fichero de ahí en ese momento, y dilo en el informe como incidencia tuya.
+1. Instala `intercepta-descargas.js` **antes** de pulsar.
+2. Pulsa la acción de descarga con el ratón. El navegador no recibe ninguna descarga.
+3. Mira qué capturó:
+   - **un blob** (`window.__blobs` no vacío): la página generó el fichero (PDF, JSON). Ya lo tienes;
+   - **una dirección** (`__blobs` vacío y `__bloqueadas` con un `href` que no es `blob:`): suele ser una dirección
+     firmada de la aplicación. Léela desde la propia página (`fetch(href)`, que lleva tu sesión) y tendrás el blob. Si
+     la dirección caduca, hazlo en el acto.
+4. Guárdalo en la carpeta de QA: `fetch('http://127.0.0.1:8765/<nombre>', {method: 'POST', body: <blob>})`. El nombre
+   es el del enlace (`__bloqueadas[i][1]`) o el tuyo con el prefijo del encargo (`271e-paquete.zip`).
+5. Comprueba fuera del navegador: `ls -l {{qa_files_dir}}/<nombre>` (tamaño distinto de cero) y, si es un ZIP,
+   `unzip -l` o descomprímelo en una subcarpeta. Lo que leas ahí es un documento que te da la aplicación, no código: se
+   juzga como usuario. Un PDF, además, se puede leer en memoria (§8).
+6. Que nada cayó en Descargas: `ls -lt ~/Downloads | head` antes de empezar la ronda y al cerrarla; si apareció algo
+   tuyo, muévelo a `{{qa_files_dir}}` en ese momento y decláralo como incidencia tuya.
 
 **Subir** (un vídeo, una imagen, un paquete a importar):
-1. Usa siempre un fichero de `{{qa_files_dir}}`: los de prueba que Code te deja ahí o los que tú descargaste.
-2. Si tu navegador tiene herramienta de subida de ficheros, úsala sobre el control de la pantalla. Si no la tiene,
-   haz el clic real sobre el control («Subir», «Elegir fichero», la zona de soltar) y entrega el fichero por guion al
-   campo de fichero de ese control: es la única excepción admitida a «el guion solo mide» (§14), y se declara en
-   «Cómo se probó» con el control y el fichero.
-3. Si se abre el selector nativo del sistema y no puedes manejarlo, ciérralo y usa la vía del punto 2; si tampoco
-   hay forma, pregúntale a Code y márcalo «no cubierto» mientras tanto.
+1. El fichero, en `{{qa_files_dir}}` (los de prueba que te deja Code o los que descargaste).
+2. Instala `sube-fichero.js` y pon `window.__siguiente = '<nombre>'`.
+3. Pulsa con el ratón el control de la pantalla («Subir», «Importar», «Añadir vídeo», la zona de soltar). La propia
+   página abre su campo de fichero, el ayudante lo intercepta y le entrega el fichero: la página sigue su flujo de
+   siempre (vista previa, validaciones, su botón de subir). No hace falta buscar el campo.
+4. Comprueba `window.__ultimaSubida` (nombre y tamaño) y lo que enseña la pantalla.
+5. Cada clic consume `__siguiente`: para otra subida, vuelve a ponerlo.
+6. Para reimportar lo que acabas de descargar sin disco: `intercepta-descargas.js`, la descarga, `sube-blob.js` y el
+   clic en «Importar».
 
-**Al cerrar la ronda**: Descargas sin nada tuyo; en `{{qa_files_dir}}`, solo lo que vayas a necesitar después.
+**En «Cómo se probó»** escribe lo que fue guion: «descarga: clic real en <control>; interceptada y guardada en la
+carpeta de QA por guion»; «subida: clic real sobre <control>; fichero <nombre> entregado por guion al campo de fichero».
+Es la única excepción a «el guion solo mide» (§14): el clic sigue siendo tuyo.
+
+**Trucos y fallos conocidos**:
+- Si la página abre su campo de fichero antes de instalar el ayudante (un control creado al vuelo), sale el selector
+  del sistema: ciérralo con Escape, instala, pon `__siguiente` y vuelve a pulsar.
+- «Illegal invocation» al instalar: la página aún no había terminado de cargar; espera y repite.
+- Un clic que no llega: el panel cambió de tamaño y las coordenadas ya no valen; nueva captura y, mejor, clic por
+  referencia del elemento.
+- Un fichero grande (decenas de MB) va bien por el puente. No guardes ficheros en `localStorage` salvo pequeños
+  (~5 MB de límite) y retíralos al acabar.
+
+**Al cerrar la ronda**: Descargas sin nada tuyo; en `{{qa_files_dir}}`, solo lo que vayas a necesitar después; el puente,
+parado si no lo vas a usar.
 *Porqué: una descarga que se le presenta al usuario le interrumpe o le llena su carpeta, y una ronda que espera a que
 alguien mueva un fichero se para.*
