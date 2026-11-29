@@ -113,26 +113,31 @@ con sitio; anota en «Cómo se probó» la pestaña y el número de entradas.
 
 ## 16. Descargas y subidas, sin depender de nadie
 
-Las resuelves tú; si algo falla, a Code (`SKILL.md` «Tus dudas, a Code»), nunca al usuario.
+Las resuelves tú; si algo falla, a Code (`SKILL.md` «Tus dudas, a Code»), nunca al usuario. **Una descarga nunca se le
+presenta al usuario**: ni el diálogo de «guardar como», ni un permiso de descarga que aprobar, ni un fichero esperando
+en su carpeta de Descargas. Lo que el usuario vería ahí es trabajo tuyo que le llega a él.
 
 **Descargar** (un paquete exportado, el paquete modelo, un PDF, un ZIP de cursos):
-1. Pulsa la acción de descarga con entrada real y espera a que el navegador termine.
-2. Localiza el fichero en la carpeta de Descargas del usuario por su nombre y su hora (el más reciente con ese
-   nombre; si el navegador añadió « (1)», es una segunda descarga: quédate con la nueva).
-3. Muévelo enseguida a `{{qa_files_dir}}`, nombrado por el punto del encargo si hace falta distinguirlo, y comprueba
-   que el tamaño no es cero.
+1. Antes de pulsar, deja la página lista para que la descarga NO llegue al navegador: intercepta la creación del
+   blob y el clic del enlace de descarga (como en §8) o, si la descarga es una dirección firmada, toma esa dirección.
+2. Pulsa la acción de descarga con entrada real (el clic lo das tú; lo que se intercepta es solo el guardado).
+3. Guarda el contenido directamente en `{{qa_files_dir}}` —desde el blob capturado o desde la dirección firmada—, con
+   el nombre que da la aplicación, y comprueba que el tamaño no es cero. Un PDF, mejor leído en memoria (§8).
 4. Para revisar su contenido, ábrelo desde ahí: un ZIP se lista o se descomprime en una subcarpeta de
-   `{{qa_files_dir}}`; es un documento que la aplicación te entrega, no código (§2 de `SKILL.md`). Lo que leas ahí
-   se juzga como usuario: qué trae, si se entiende, si coincide con la pantalla.
+   `{{qa_files_dir}}`. Es un documento que la aplicación te entrega, no código (§2 de `SKILL.md`), y se juzga como
+   usuario: qué trae, si se entiende, si coincide con la pantalla.
+5. Si pese a todo el navegador abre un diálogo de descarga o el fichero cae en Descargas, ciérralo sin guardar o
+   saca el fichero de ahí en ese momento, y dilo en el informe como incidencia tuya.
 
 **Subir** (un vídeo, una imagen, un paquete a importar):
 1. Usa siempre un fichero de `{{qa_files_dir}}`: los de prueba que Code te deja ahí o los que tú descargaste.
-2. Elige el fichero con la herramienta de subida de ficheros del navegador, sobre el control de la pantalla (el botón
-   «Subir», «Elegir fichero» o la zona de soltar). No rellenes el campo por guion ni simules el arrastre con eventos
-   fabricados (§14).
-3. Si se abre el selector nativo del sistema y tu herramienta no puede manejarlo, ciérralo y usa la herramienta de
-   subida sobre el control; si tampoco hay forma, pregúntale a Code y márcalo «no cubierto» mientras tanto.
+2. Si tu navegador tiene herramienta de subida de ficheros, úsala sobre el control de la pantalla. Si no la tiene,
+   haz el clic real sobre el control («Subir», «Elegir fichero», la zona de soltar) y entrega el fichero por guion al
+   campo de fichero de ese control: es la única excepción admitida a «el guion solo mide» (§14), y se declara en
+   «Cómo se probó» con el control y el fichero.
+3. Si se abre el selector nativo del sistema y no puedes manejarlo, ciérralo y usa la vía del punto 2; si tampoco
+   hay forma, pregúntale a Code y márcalo «no cubierto» mientras tanto.
 
 **Al cerrar la ronda**: Descargas sin nada tuyo; en `{{qa_files_dir}}`, solo lo que vayas a necesitar después.
-*Porqué: una descarga olvidada en la carpeta del usuario le llega a él, y una ronda que espera a que alguien mueva un
-fichero se para.*
+*Porqué: una descarga que se le presenta al usuario le interrumpe o le llena su carpeta, y una ronda que espera a que
+alguien mueva un fichero se para.*
