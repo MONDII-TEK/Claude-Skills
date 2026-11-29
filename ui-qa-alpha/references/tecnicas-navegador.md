@@ -18,6 +18,7 @@ Aprendidas en rondas reales. Cada una evita un error que ya pasó. Las direccion
 13. Comprobaciones por guion: nombre accesible y textos buscados
 14. Acciones reales, mediciones por guion
 15. Probar «Atrás» sin engañarte con el historial de la pestaña
+16. Descargas y subidas, sin depender de nadie
 
 ## 1. Navegador y host
 - Usa el navegador que indique el usuario; si no dice nada, el integrado de la herramienta.
@@ -109,3 +110,29 @@ ventana se abrió por guion (`.click()`) marca como prescindible la entrada de d
 fallo del producto que no lo es. Un hallazgo de historial solo vale reproducido con clics de ratón reales en una pestaña
 con sitio; anota en «Cómo se probó» la pestaña y el número de entradas.
 *Porqué: ya se reportó como fallo del producto un «Atrás» que causaba el tope de historial de la pestaña de QA.*
+
+## 16. Descargas y subidas, sin depender de nadie
+
+Las resuelves tú; si algo falla, a Code (`SKILL.md` «Tus dudas, a Code»), nunca al usuario.
+
+**Descargar** (un paquete exportado, el paquete modelo, un PDF, un ZIP de cursos):
+1. Pulsa la acción de descarga con entrada real y espera a que el navegador termine.
+2. Localiza el fichero en la carpeta de Descargas del usuario por su nombre y su hora (el más reciente con ese
+   nombre; si el navegador añadió « (1)», es una segunda descarga: quédate con la nueva).
+3. Muévelo enseguida a `{{qa_files_dir}}`, nombrado por el punto del encargo si hace falta distinguirlo, y comprueba
+   que el tamaño no es cero.
+4. Para revisar su contenido, ábrelo desde ahí: un ZIP se lista o se descomprime en una subcarpeta de
+   `{{qa_files_dir}}`; es un documento que la aplicación te entrega, no código (§2 de `SKILL.md`). Lo que leas ahí
+   se juzga como usuario: qué trae, si se entiende, si coincide con la pantalla.
+
+**Subir** (un vídeo, una imagen, un paquete a importar):
+1. Usa siempre un fichero de `{{qa_files_dir}}`: los de prueba que Code te deja ahí o los que tú descargaste.
+2. Elige el fichero con la herramienta de subida de ficheros del navegador, sobre el control de la pantalla (el botón
+   «Subir», «Elegir fichero» o la zona de soltar). No rellenes el campo por guion ni simules el arrastre con eventos
+   fabricados (§14).
+3. Si se abre el selector nativo del sistema y tu herramienta no puede manejarlo, ciérralo y usa la herramienta de
+   subida sobre el control; si tampoco hay forma, pregúntale a Code y márcalo «no cubierto» mientras tanto.
+
+**Al cerrar la ronda**: Descargas sin nada tuyo; en `{{qa_files_dir}}`, solo lo que vayas a necesitar después.
+*Porqué: una descarga olvidada en la carpeta del usuario le llega a él, y una ronda que espera a que alguien mueva un
+fichero se para.*
