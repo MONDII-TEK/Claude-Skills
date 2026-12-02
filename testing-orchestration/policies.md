@@ -180,6 +180,8 @@ Cuándo aplica: una vez fix backend confirmado resolutorio (tests + verificació
 
 **Plantillas copiables** (workflow #26 abrir, #27 cerrar): ver [bug-tracker-template.md](bug-tracker-template.md). Toda entrada se abre **categorizada** (área en la cabecera; `Toca`, `Afecta a`, `Riesgo`, `Bloque` en su primera línea) con las listas cerradas del tracker: sin categorías no se planifica por bloques. Incluye plantilla mínima para activo, plantilla rica para gemelo, plantilla NO-BUG, operativa de reapertura, y comprobaciones de integridad ejecutadas en workflow I.
 
+**Cómo se nombra un bug**: el título de la entrada es el síntoma con las palabras de quien lo reportó (el responsable, la sesión que desarrolla o QA; «Detectado por» dice quién) y ese nombre, abreviado, acompaña al identificador en toda mención —dentro del tracker y fuera de él—. Un identificador a secas no le dice nada a quien no vive en el tracker (invariante 63 de `SKILL.md`; plantilla §1 «Reglas»).
+
 **Reglas operativas**:
 
 - **Al abrir**: entrada nueva en activo siguiendo §1 de la plantilla. Estado `open` o `fixing`. Mínima historia (reproducir).

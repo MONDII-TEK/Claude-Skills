@@ -16,12 +16,12 @@ Plantillas literales que la skill `testing-orchestration` usa para mantener el b
 Mantener mínima: lo justo para reproducir y diagnosticar. Detalles extensos (timelines, evidence dumps, post-mortems) van al gemelo cuando se cierre.
 
 ```markdown
-### BUG-NNN (ESTADO, SEVERIDAD — ÁREA): <título corto del síntoma observable>
+### BUG-NNN (ESTADO, SEVERIDAD — ÁREA): <título corto del síntoma observable, con las palabras de quien lo reportó>
 
 **Bloque**: <n (nombre del plan vigente, si lo hay)> · **Área**: <una de la lista cerrada del proyecto> · **Toca**: <qué habrá que cambiar> · **Afecta a**: <quién lo vive> · **Riesgo**: <uno>
 **Severidad**: Crítica / Alta / Media / Baja
 **Estado**: open / fixing
-**Detectado por**: <test que lo cazó / auditoría / report del usuario / manual UI test>
+**Detectado por**: <QUIÉN lo reportó —el responsable, la sesión que desarrolla o la de QA— y cómo: report directo, test que lo cazó, auditoría, prueba por la UI>
 **Archivo**: `<path>:<línea>` (ubicación del bug en producción)
 **Tests que cubren**: `<TestClase::test_method>` (PASA / FAILED / xfail si ya existe)
 
@@ -33,6 +33,18 @@ Mantener mínima: lo justo para reproducir y diagnosticar. Detalles extensos (ti
 ```
 
 **Reglas**:
+- **El título es el síntoma dicho por quien lo reportó, y es el NOMBRE del bug en todas partes.** Si lo reportó el
+  responsable, sus palabras («al guardar solo queda el idioma visible»); si lo encontró la sesión que desarrolla o la de
+  QA, las suyas. No se reescribe con el diagnóstico técnico al que se llega después («la caché no adopta la versión
+  servida»): eso va en «Causa raíz». Tampoco se le atribuye a nadie una descripción que no dio; por eso «Detectado por»
+  dice quién lo reportó. **Por qué**: ese título, abreviado a unas pocas palabras, es lo que acompaña al identificador
+  en CUALQUIER mención posterior —otra entrada del tracker, un plan por bloques, un resumen al responsable, un encargo
+  o un informe de QA, una nota de versión, el título de un commit— (invariante 63 de `SKILL.md`: un identificador no es
+  una descripción). Quien lee esas menciones reconoce el bug por cómo se lo contaron o cómo lo contó, no por un número
+  ni por una causa que todavía no conoce. Un bug nombrado igual en todos los sitios se encuentra y se sigue; uno citado
+  solo por su id obliga a abrir el tracker cada vez.
+- **Citar un bug = id + su nombre breve**, también DENTRO del tracker: «relacionado con BUG-NNN (el pedido que quedaba
+  sin factura)», no «relacionado con BUG-NNN». Basta en la primera mención de cada entrada, mensaje o documento.
 - **Categorías obligatorias (una entrada sin ellas no está abierta)**: `Área`, `Toca`, `Afecta a`, `Riesgo` y, si hay un plan
   por bloques vigente, `Bloque`. Las listas son CERRADAS y las define el proyecto en su tracker (§Convenciones); se copian
   tal cual, no se inventan valores sobre la marcha, y el área va también en la cabecera. Un juego razonable de partida:
@@ -113,15 +125,15 @@ Pasos que la skill ejecuta cuando dispara workflow #26 (frase `"abrir bug X"` o 
 
 1. **Leer + asignar ID en una sola operación atómica del Edit**: leer `051_bug_tracker.md` §Numeración para obtener próximo BUG-NNN, e incrementarlo en el mismo Edit que añade la entrada (en lugar de dos Edits separados). Esto evita race conditions en sesiones concurrentes (poco probable en práctica pero correcto).
 2. **Rellenar §1 plantilla** con:
-   - Título corto del síntoma, con el ÁREA en la cabecera.
+   - Título corto del síntoma, con las palabras de quien lo reportó (regla del título, §1), y el ÁREA en la cabecera.
    - Los campos de categoría (`Bloque`, `Área`, `Toca`, `Afecta a`, `Riesgo`) con los valores de las listas cerradas del tracker.
    - Severidad estimada.
    - Estado: `open`.
-   - Detectado por: contexto de invocación (test que falló, manual UI report, etc.).
+   - Detectado por: quién lo reportó (responsable, sesión que desarrolla, QA) y el contexto (test que falló, prueba por la UI, auditoría…).
    - Archivo + tests que cubren si están disponibles.
    - Descripción mínima (2-4 líneas).
 3. **Añadir** al activo bajo §"Bugs abiertos / fixing", con §Numeración incrementada en el mismo Edit.
-4. **Reportar** al usuario el ID asignado + ubicación.
+4. **Reportar** al usuario el ID asignado **con su nombre breve** (nunca el id a secas) + ubicación.
 
 ---
 
@@ -140,6 +152,8 @@ Pasos que la skill ejecuta cuando dispara workflow #27 (frase `"cerrar bug Y"`, 
 4. **Eliminar** la entrada original del activo.
 5. **Actualizar** §"Resumen tabla — Bugs cerrados Ronda <N>" del gemelo con la nueva fila.
 6. **Verificar** integridad: el bug aparece **exactamente una vez** en uno de los dos archivos.
+   Al decir que se ha cerrado —al usuario, a QA, en la nota de versión y en el título del commit— el bug se nombra con
+   su id y su nombre breve (el del título con que se abrió), no con el id a secas ni con la causa.
 7. **Confirmar** al usuario que el commit que aplica esto debe incluir: el fix de producción + tests + actualización de xfail (si tenía) + estos cambios en bug tracker — **todo atómico**.
 
 ---
