@@ -56,8 +56,8 @@ Las skills no se disparan por edición de archivos (`paths:` no es un campo vál
 **Eliminados explícitamente** del auto-trigger por path (decisiones de diseño que aplican al portar la skill a cualquier proyecto):
 - Scripts del orquestador (`scripts/<orquestador>` y similares): auto-trigger es ruido.
 - Bug tracker (`{{bug_tracker_active}}`, `{{bug_tracker_history}}`): auto-trigger ruido cuando solo se lee; las acciones explícitas (abrir/cerrar bug) se cubren por description triggers vía allowed-tools `Edit Write`.
-- Frontend puro (en IronVolt: `client/src/**`; en otros proyectos: `frontend/src/**`, `app/**`, etc. — sustituir según `{{frontend_path}}`): no requiere orquestación de tests; cubierto solo si toca i18n (workflow J) o si el usuario anuncia feature (workflow G).
-- Mobile (en IronVolt: `mobile/**`; sustituir según el layout del proyecto): la skill es agnóstica de la rama mobile.
+- Frontend puro (en el proyecto de origen: `client/src/**`; en otros proyectos: `frontend/src/**`, `app/**`, etc. — sustituir según `{{frontend_path}}`): no requiere orquestación de tests; cubierto solo si toca i18n (workflow J) o si el usuario anuncia feature (workflow G).
+- Mobile (en el proyecto de origen: `mobile/**`; sustituir según el layout del proyecto): la skill es agnóstica de la rama mobile.
 
 ## 3. Pre-flight invariants (chequeos internos antes de cualquier `test:*`)
 
@@ -75,7 +75,7 @@ Estos no son triggers que el usuario invoque; son verificaciones que ejecuta wor
 | *"abrir bug X"* / detectado fallo no transitorio | Añade entrada en `{{bug_tracker_active}}` siguiendo §1 de [bug-tracker-template.md](bug-tracker-template.md) |
 | *"cerrar bug Y"* / fix mergeado | Mueve entrada del activo a `{{bug_tracker_history}}` siguiendo §2 de la plantilla, en mismo commit que el fix (operación cohesiva, atomicidad delegada a git) |
 | *"marcar xfail/stripe_heavy/stripe_flaky/bg_flaky"* | Aplica reglas §10/§14 de [policies.md](policies.md) (proceso, comentarios, ETA) |
-| Cierre de sprint con aprendizaje nuevo de testing | Propone update al doc de políticas vivo del proyecto (en IronVolt: `docs/analysis/053_testing_guide_and_stripe_paths.md`) |
+| Cierre de sprint con aprendizaje nuevo de testing | Propone update al doc de políticas vivo del proyecto (el que declare el peer doc) |
 
 ## 5. Comandos `manage.sh test:*` que la skill orquesta
 
@@ -153,7 +153,7 @@ docker ps --format '{{.Names}}' | grep <proyecto>        # solo db-test persiste
 
 ## 8. `mt.sh` — middleware manual tests (OPCIONAL, project-specific)
 
-Ver `policies.md §13` para condiciones de uso. Solo aplica a proyectos con external billing provider (Stripe, PayPal o similar) que expongan un middleware como IronVolt's `mt.sh`. Si tu proyecto destino no lo tiene, **omite esta sección** completa.
+Ver `policies.md §13` para condiciones de uso. Solo aplica a proyectos con external billing provider (Stripe, PayPal o similar) que expongan un middleware como el `mt.sh` del proyecto de origen. Si tu proyecto destino no lo tiene, **omite esta sección** completa.
 
 | Comando | Función |
 |---|---|
@@ -164,7 +164,7 @@ Ver `policies.md §13` para condiciones de uso. Solo aplica a proyectos con exte
 | `./scripts/mt.sh --restore` | Restore membership test user (Stripe + DB + webhooks) |
 | `./scripts/mt.sh --reset-credits` | Reset créditos test user al baseline |
 
-Variables expuestas al comando (en IronVolt):
+Variables expuestas al comando (en el proyecto de origen):
 
 | Variable | Significado |
 |---|---|
@@ -174,3 +174,34 @@ Variables expuestas al comando (en IronVolt):
 | `$CUSTOMER_ID`, `$PM_ID`, `$STRIPE_PRICE` | IDs Stripe del user/plan de prueba |
 | `$TEST_USER_ID`, `$TEST_PLAN_ID` | User y plan canónicos de testing |
 | `$FLASK_ENV`, `$WEBHOOK_WAIT` | Contexto runtime y espera tras `stripe trigger` |
+
+## Triggers — cómo se activa la skill
+
+**Slash explícitos** (control determinista — el usuario teclea):
+
+| Slash | Workflow | Sintaxis |
+|---|---|---|
+| `/testing-orchestration` | Carga skill | sin args |
+| `/testing-orchestration design <título>` | G plan-guardian | título freeform |
+| `/testing-orchestration run <test:cmd>` | C run + audit | comando manage.sh con flags |
+| `/testing-orchestration restart-dev` | A restart dev | sin args |
+| `/testing-orchestration restart-test` | B restart test | sin args |
+| `/testing-orchestration affected` | E detect tests afectados | sin args (lee git diff) |
+| `/testing-orchestration manual <feature>` | F manual UI | nombre flujo |
+| `/testing-orchestration audit <run-dir>` | Audit standalone | path al run dir |
+| `/testing-orchestration validate-migrations` | H validate migrations | sin args |
+| `/testing-orchestration status` | I sprint status | sin args |
+| `/testing-orchestration self-check` | self-check adopción | sin args |
+
+**Auto-trigger por `description` match** (modelo decide — sin teclear):
+
+- Frases del usuario tipo *"voy a añadir feature"*, *"down y rebuild"*, *"lanza test:stripe"*, *"verificación manual"*, *"qué tests cubren"*, *"fix and re-run"*, *"valida migraciones"* (la lista vive en el `description` del frontmatter — único campo de disparo de una skill).
+- **No existe** disparo por edición de archivos (`paths:` no es un campo válido de skill): si editas backend/migrations/locales y quieres la skill, invócala con una de esas frases o con `/testing-orchestration`.
+
+**Comportamiento ante args ausentes/inválidos**:
+- `design` sin título → preguntar al usuario *"¿título corto del feature/fix?"*.
+- `audit` sin path → listar últimos 5 run dirs en `logs/test_runs/`.
+- `audit` path inexistente → error claro + sugerencia `/testing-orchestration status`.
+- `run` sin cmd → menú con `test:unit / test:module / test:api / test:bg / test:stripe / test:full`.
+
+Detalle completo de cada trigger + ejemplos: ver [commands-reference.md](commands-reference.md).

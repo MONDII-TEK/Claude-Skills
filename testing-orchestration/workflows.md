@@ -68,7 +68,7 @@ Detalle paso a paso de los 10 workflows orquestados por la skill. Cada uno con: 
 ./scripts/manage.sh up:dev          # arranca stack dev ({{dev_url}})
 ```
 
-**Variante "restart completo"** (memoria `feedback_restart_cycle`): incluye prod + test images preconstruidas para que la siguiente acción (test:*, up en NAS, etc.) no necesite rebuild adicional:
+**Variante "restart completo"**: incluye prod + test images preconstruidas para que la siguiente acción (test:*, up de producción, etc.) no necesite rebuild adicional:
 
 ```bash
 ./scripts/manage.sh down
@@ -133,7 +133,7 @@ Si el smoke test falla, NO declarar el restart como exitoso. Levantar logs (`./s
 
 > La skill ya **no bundlea copias** de los scripts del proyecto (manage.sh, mt.sh, …) ni hay
 > sync check / pre-commit hook que mantener: referencia directamente los `./scripts/*` del repo.
-> Ver SKILL.md §"Scripts del proyecto que la skill referencia".
+> Ver [installation.md](installation.md) («Scripts del proyecto que la skill referencia»).
 
 ---
 
@@ -153,7 +153,7 @@ docker ps --format '{{.Names}}' | grep -E '_test-(backend-run|stripe-cli)' && \
 
 # 2. Image freshness check (LA SKILL ES LA AUTORIDAD): rebuild silencioso si la imagen test está
 #    stale vs el código backend. El algoritmo NO se duplica aquí — es el del Pre-flight CANÓNICO de
-#    SKILL.md ("## Pre-flight (compartido por workflows B/C/D)"): content-hash por label src_hash,
+#    running-tests.md ("## Pre-flight (compartido por workflows B/C/D)"): content-hash por label src_hash,
 #    fallback mtime con epoch UTC, parametrizado por BACKEND_PATH/TESTS_SUBPATH. Precedencia de flags:
 #    --build fuerza rebuild; --no-build salta (warn si stale); sin flag → el freshness check decide.
 
@@ -186,7 +186,7 @@ grep -nE "PASSED|FAILED|ERROR|CRITICAL|InternalError" "${RUN_DIR}backend.log" | 
 - Refactor anunciado por el usuario.
 - Invocado desde G (paso 6) o standalone.
 
-**Secuencia obligatoria** (memoria `feedback_baseline_test_fix_verify`):
+**Secuencia obligatoria**:
 
 ```
 0. BASELINE — antes de cualquier fix: correr la suite afectada (workflow C)
@@ -387,7 +387,7 @@ TESTS_DIR="${TESTS_DIR:-$BACKEND_PATH/tests}"
 ```
 
 **Generación (autogen contra el contenedor VIVO, no a mano)**:
-- **SIEMPRE generar por autogen de Flask-Migrate** (diff del modelo + auto-ID único), corriendo `flask db migrate` **dentro del contenedor backend YA LEVANTADO** (`docker exec`, bind-mount = modelos nuevos) — que es donde el host `database` resuelve y el autogen ve el código actual. Si el orquestador del proyecto expone un subcomando para esto (en IronVolt: `./scripts/manage.sh db:revision -m "..."`), úsalo; si no existe, **créalo en el orquestador** (modelado sobre el patrón `docker exec <backend-vivo>` de `tasks:sync`/`db:py`) y documéntalo — **no** uses la variante `run --rm` con imagen horneada (modelos viejos → no detecta cambios) ni `flask db migrate` desde el host (no resuelve `database`).
+- **SIEMPRE generar por autogen de Flask-Migrate** (diff del modelo + auto-ID único), corriendo `flask db migrate` **dentro del contenedor backend YA LEVANTADO** (`docker exec`, bind-mount = modelos nuevos) — que es donde el host `database` resuelve y el autogen ve el código actual. Si el orquestador del proyecto expone un subcomando para esto (en el proyecto de origen: `./scripts/manage.sh db:revision -m "..."`), úsalo; si no existe, **créalo en el orquestador** (modelado sobre el patrón `docker exec <backend-vivo>` de `tasks:sync`/`db:py`) y documéntalo — **no** uses la variante `run --rm` con imagen horneada (modelos viejos → no detecta cambios) ni `flask db migrate` desde el host (no resuelve `database`).
 - **REVISA SIEMPRE el fichero generado**: el autogen suele capturar *drift* del schema dev NO relacionado con tu cambio (índices/FKs/constraints de otras tablas) — recórtalo dejando solo tu cambio. Si la columna nueva es `NOT NULL` sobre una tabla con filas, añade `server_default` (y luego `op.alter_column(..., server_default=None)`) o el upgrade falla.
 - **NO escribir a mano** salvo excepción justificada (autogen no disponible). Si es manual (o al recortar el autogen): ID con `uuid` + **patrón robusto idempotente** (cada op guardada contra el schema real vía `sa.inspect(bind)`, re-ejecutable).
 
@@ -731,14 +731,14 @@ echo "=== Self-check completado: $ERRORS error(es) críticos ==="
 ## Workflow L — Release & versionado (semver bump previo al build)
 
 **Disparo**:
-- Frase: *"vamos a hacer release"*, *"haz release"*, *"bump version"*, *"tag de release"*, *"tagea"*, *"tag it"*, *"version:tag"*, *"deploy a NAS"*, *"release notes"*, *"dev notes"*, *"escribe/redacta las release notes"*, *"actualiza las release notes / las RN"*, *"escribe las RN"*, *"qué tenemos para push"*, *"estamos para push"*.
+- Frase: *"vamos a hacer release"*, *"haz release"*, *"bump version"*, *"tag de release"*, *"tagea"*, *"tag it"*, *"version:tag"*, *"deploy"*, *"release notes"*, *"dev notes"*, *"escribe/redacta las release notes"*, *"actualiza las release notes / las RN"*, *"escribe las RN"*, *"qué tenemos para push"*, *"estamos para push"*.
 - Slash: opcional, también disparable con `/loop` o directo.
-- Pre-requisito cuando un build de NAS / staging va a consumir el repo con tag estable identificable.
+- Pre-requisito cuando el build de un servidor de despliegue (preproducción, producción) va a consumir el repo con tag estable identificable.
 
 **Principios**:
 1. **Una sola máquina source-of-truth crea tags.** El comando `manage.sh version:tag` exige flag `--release` para impedir uso accidental en servers de deploy (dos máquinas creando `v0.5.1` en paralelo causaría colisión en `git push --tags`).
 2. **Los deploys NO crean tags; los consumen.** Cualquier server hace `git pull` → recibe el tag → `git describe` lo ve → el build embebe `GIT_DESCRIBE=v0.5.1` como build arg → `/api/version` lo expone.
-   **⚠️ Secuencia OBLIGATORIA en el server de deploy (la ejecuta el responsable, invariante 64; incidente real 2026-07-13, v0.4.15)**: `git pull` puede traer el COMMIT sin el TAG (el tag se pushea segundos después del push de main; un fetch en medio se lo pierde) → el build hornea el tag ANTERIOR (v0.4.14) y la trazabilidad incidente↔código miente. Regla:
+   **⚠️ Secuencia OBLIGATORIA en el server de deploy (la ejecuta el responsable, invariante 64; incidente real)**: `git pull` puede traer el COMMIT sin el TAG (el tag se pushea segundos después del push de main; un fetch en medio se lo pierde) → el build hornea el tag ANTERIOR y la trazabilidad incidente↔código miente. Regla:
    ```bash
    git pull --ff-only origin main
    git fetch --tags origin                 # SIEMPRE, aunque el pull parezca al día
@@ -794,10 +794,10 @@ git show v0.0.1                               # inspeccionar
 git push origin v0.0.1                        # cuando estés conforme
 ```
 
-**En los servers de deploy** (NAS, staging) — flujo NORMAL. **Lo ejecuta el responsable**; Code se lo entrega como comando y no lo lanza por su cuenta (invariante 64):
+**En los servers de deploy** (preproducción, producción) — flujo NORMAL. **Lo ejecuta el responsable**; Code se lo entrega como comando y no lo lanza por su cuenta (invariante 64):
 
 ```bash
-cd /volume1/docker/<stand>
+cd <ruta del sitio en el servidor>
 git pull                                      # trae tags via fetch automático
 ./scripts/manage.sh build                     # GIT_DESCRIBE=vX.Y.Z embebido
 ./scripts/manage.sh up:prod                   # /api/version expondrá vX.Y.Z
@@ -811,7 +811,7 @@ curl -s http://<host>/api/version | jq .describe
 ```
 
 **Anti-patrones**:
-- **No crear tags desde NAS / server de deploy.** El guard `--release` te bloquea, pero la disciplina es no intentarlo.
+- **No crear tags desde el servidor de despliegue.** El guard `--release` te bloquea, pero la disciplina es no intentarlo.
 - **No reusar nombre de tag** (`git tag -f` o `--force`). Tags semver son inmutables por contrato — si rompiste algo, bumpea otro patch.
 - **No mezclar formatos de tag.** Mantener `vX.Y.Z` semver puro; tags legacy como `v-n8n-integrations-round-closed` se ignoran automáticamente por el filtro `--match 'v[0-9]*'` del describe, pero no añadir nuevos del mismo estilo.
 - **No saltar `version:current` antes del bump.** Verifica desde qué base bumpeas — evita decidir `--major` cuando el `--minor` ya cubría.
@@ -969,7 +969,7 @@ git log v0.1.0..HEAD --stat                   # diff stats por commit (orientati
 
 **Encaje con otros workflows**:
 - **Antes de A (restart dev)**: NO requiere release; A es para iterar local, GIT_DESCRIBE seguirá siendo `v0.1.0-N-g<sha>` hasta el siguiente tag.
-- **Antes de un deploy a NAS**: SÍ ejecuta L para que el build remoto tenga un identificador estable. Sin L, el NAS muestra `v0.1.0-37-g<sha>` que dificulta la trazabilidad incidente↔código.
+- **Antes de un deploy al servidor**: SÍ ejecuta L para que el build remoto tenga un identificador estable. Sin L, el servidor muestra `v0.1.0-37-g<sha>` que dificulta la trazabilidad incidente↔código.
 - **Después de fix crítico en producción**: ejecuta L `--patch` inmediato y avisa al deploy que rehaga `build + up`.
 
 ---
@@ -1001,7 +1001,7 @@ H (migrations)      ─ standalone, auto-trigger por path
 I (sprint status)   ─ standalone bajo demanda
 J (i18n coherence)  ─ standalone, auto-trigger por path; G paso 9 también; locales dinámicos
 K (self-check)      ─ standalone, validar adopción al copiar la skill a un proyecto
-L (release/version) ─ standalone (dev local); pre-requisito de deploy a NAS/staging
+L (release/version) ─ standalone (dev local); pre-requisito de deploy al servidor (preproducción, producción)
 M (self-learning)   ─ standalone, BAJO PREGUNTA al usuario; captura aprendizajes reutilizables → skill/proyecto/tracker
 ```
 

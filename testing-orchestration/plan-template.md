@@ -54,7 +54,7 @@ La skill audita los **pasos conservados** por el arquitecto, no exige todos. Dec
 *Aplica en variantes A y B. Variante C: `N/A — fix directo en service / handler existente`. Variante D: `N/A — sin cambio de service`.*
 
 - **Servicio nuevo / modificado**: `<ruta>::<nombre>`.
-- Retorna estructura estándar del proyecto (en IronVolt: `ServiceResult` con `.success / .data / .message / .status_code`; otros proyectos: el patrón equivalente declarado en CLAUDE.md).
+- Retorna estructura estándar del proyecto (en el proyecto de origen: `ServiceResult` con `.success / .data / .message / .status_code`; otros proyectos: el patrón equivalente declarado en CLAUDE.md).
 - **Sin SQL ni HTTP** en este paso — capa de repo para SQL, capa de routes para HTTP.
 - **Endpoint público nuevo sin sesión (inv. 50)**: si tiene coste propio, nombra su zona `limit_req` y su `location =` en la configuración del proxy del borde; un tope por IP en la aplicación invalida el plan.
 - **Conectores únicos (inv. 48)**: si la operación toca visibilidad/indexabilidad, datos de personas, identificadores públicos o el registro de un recurso (imagen, fichero), nombra aquí el predicado o método único que la encarna y cómo lo llama; un filtro, lista o comprobación propios donde ya hay conector invalidan el plan.
@@ -225,3 +225,26 @@ Los 6 chequeos 🔍 que la skill ejecuta antes de aprobar el plan:
 - Saltar §1 (tests afectados) → invariablemente reaparece como bug por regresión.
 - 4º intento de fix sin reportar al usuario.
 - Variante C (hotfix) sin test post-fix → contraviene la regla cardinal: el test de regresión es no negociable, aunque se escriba después del fix.
+
+## Plan G — emisión de la plantilla
+
+Cuando workflow G dispara, la skill inyecta la plantilla completa via shell injection desde el aux dedicado:
+
+```
+!`cat ${CLAUDE_SKILL_DIR}/plan-template.md`
+```
+
+El arquitecto (humano o agente reviewer del proyecto) rellena el contenido. La skill audita los **6 chequeos**:
+
+1. ¿Sección 1 lista tests afectados? Si dice "ninguno", validar con workflow E.
+2. ¿Sección 4 declara el chequeo de permisos del proyecto? Si no, RED FLAG (peer doc del proyecto define qué decorador usar).
+3. ¿Sección 6 declara gate test-verde + max 3 intentos (variable)?
+4. ¿Sección 9 lista los N locales del proyecto?
+5. ¿Sección 10 incluye plan manual UI si la feature es user-facing?
+6. ¿Sección 12 (definition of done) tiene checkboxes?
+
+Si algún check falla → **warning visible** (no bloqueo duro). El arquitecto decide si overridea con justificación.
+
+Variantes (refactor / hotfix / config-only): ver plan-template.md.
+
+Detalle paso a paso de G: ver [workflows.md](workflows.md) §G.

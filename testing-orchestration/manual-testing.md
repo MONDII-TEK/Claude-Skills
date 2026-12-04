@@ -88,12 +88,12 @@ curl -s -X POST "$BASE/api/<endpoint-del-proyecto>" \
   -d '<payload-del-proyecto>'
 ```
 
-**Cuándo SÍ `mt.sh` (helper opcional, project-specific)**: en proyectos con external billing provider (Stripe, PayPal o similar) que tengan un middleware como `mt.sh`. En IronVolt resuelve `BASE_URL`, `ADMIN_TOKEN`, `CLIENT_TOKEN`, `CUSTOMER_ID`, `PM_ID`, `STRIPE_PRICE`, `TEST_USER_ID`, `TEST_PLAN_ID` automáticamente.
+**Cuándo SÍ `mt.sh` (helper opcional, project-specific)**: en proyectos con external billing provider (Stripe, PayPal o similar) que tengan un middleware como `mt.sh`. En el proyecto de origen resuelve `BASE_URL`, `ADMIN_TOKEN`, `CLIENT_TOKEN`, `CUSTOMER_ID`, `PM_ID`, `STRIPE_PRICE`, `TEST_USER_ID`, `TEST_PLAN_ID` automáticamente.
 
 **Si tu proyecto destino no tiene `mt.sh` o no usa external billing**: omite esta sección — el patrón canónico (admin token + curl, mostrado arriba) cubre los casos sin Stripe.
 
 ```bash
-# Ejemplo IronVolt (Stripe). En proyectos sin mt.sh, usa el patrón curl admin token.
+# Ejemplo del proyecto de origen (Stripe). En proyectos sin mt.sh, usa el patrón curl admin token.
 ./scripts/mt.sh 'curl -s $BASE_URL/api/subscriptions/my-subscription -H "Authorization: Bearer $CLIENT_TOKEN"'
 ```
 

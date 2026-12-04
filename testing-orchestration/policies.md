@@ -205,11 +205,11 @@ Reglas:
 - Si falta capacidad → extender `manage.sh`, no bypassear.
 - `docker ps` / `docker logs` (read-only) sí permitidos.
 
-**`mt.sh` (helper OPCIONAL, project-specific)**: middleware para flujos manuales contra **proyectos con external billing provider** (Stripe, PayPal o similar). En IronVolt resuelve `BASE_URL`, `ADMIN_TOKEN`, `CLIENT_TOKEN`, `CUSTOMER_ID`, `PM_ID`, `STRIPE_PRICE`, `TEST_USER_ID`, `TEST_PLAN_ID`.
+**`mt.sh` (helper OPCIONAL, project-specific)**: middleware para flujos manuales contra **proyectos con external billing provider** (Stripe, PayPal o similar). En el proyecto de origen resuelve `BASE_URL`, `ADMIN_TOKEN`, `CLIENT_TOKEN`, `CUSTOMER_ID`, `PM_ID`, `STRIPE_PRICE`, `TEST_USER_ID`, `TEST_PLAN_ID`.
 
 **Si el proyecto destino no usa external billing o no tiene un middleware similar**: ignora esta sección. El patrón canónico (admin token + curl) cubre el resto. La skill no requiere `mt.sh` para funcionar — solo lo usa cuando el proyecto lo expone.
 
-Casos canónicos en IronVolt:
+Casos canónicos en el proyecto de origen:
 ```bash
 ./scripts/mt.sh --env                              # diagnóstico
 ./scripts/mt.sh --refresh                          # forzar refresh tokens
@@ -219,7 +219,7 @@ Casos canónicos en IronVolt:
 ./scripts/mt.sh --reset-credits                    # reset créditos
 ```
 
-**Cuándo NO usar `mt.sh`** (incluso en IronVolt): setup de datos sin Stripe (productos, cursos). Usar admin token + curl directo.
+**Cuándo NO usar `mt.sh`** (incluso donde existe): setup de datos sin Stripe (productos, cursos). Usar admin token + curl directo.
 
 ## 14. Política de aislamiento de tests flaky
 
