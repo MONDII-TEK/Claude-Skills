@@ -16,7 +16,7 @@ Antes de entregar el guion, ejecutar **workflow A** (rebuild dev) en background:
 - El usuario verifica en `{{dev_url}}` (declarada en `CLAUDE.md`), servido desde imagen `build:dev`. Si `up:dev` ya estaba corriendo con imagen antigua, los cambios del sprint actual pueden no reflejarse.
 - Tests automatizados corren sobre `build:test` (imagen distinta). **Test verde en CI no garantiza stack dev actualizado** — son builds independientes.
 - `down` antes de `build:dev` evita que zombies sigan sirviendo imagen vieja si rebuild se reutiliza parcialmente por caché.
-- **No usar `up` a secas**: requiere red externa `proxy` que solo existe en NAS (regla CLAUDE.md §5).
+- **Levantar con la variante de desarrollo** que declare el peer doc (`up:dev` o equivalente): la de producción usa otra imagen y, según el proyecto, recursos del servidor de despliegue.
 
 **Excepciones** (saltar rebuild):
 - Usuario dice explícitamente *"sin rebuild"* / *"usa el stack actual"*.

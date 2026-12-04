@@ -2,7 +2,7 @@
 
 Reglas abstractas que aplican a TODO test automatizado. Para detalles específicos de external providers (Stripe / PayPal) ver [stripe-integration.md](stripe-integration.md). Para auditoría post-run ver [audit.md](audit.md).
 
-## Índice de políticas (17 secciones)
+## Índice de políticas (18 secciones)
 
 1. Verificación previa anti-colisión
 2. Rebuild obligatorio tras cambios de código backend
@@ -20,7 +20,8 @@ Reglas abstractas que aplican a TODO test automatizado. Para detalles específic
 14. Política de aislamiento de tests flaky
 15. Permisos visibilidad vs acción (anti-trampa RBAC)
 16. Tests de idempotencia horizontal
-17. Old patterns (legacy)
+17. Artefactos plantillados (email / documento) — superficies acopladas
+18. Old patterns (legacy)
 
 ## 1. Verificación previa anti-colisión
 
@@ -178,7 +179,7 @@ Cuándo aplica: una vez fix backend confirmado resolutorio (tests + verificació
 
 **Gemelo histórico**: `docs/analysis/051_bug_tracker_history.md` — todo cerrado / obsoleto / no-bug confirmado / dups. Append-only.
 
-**Plantillas copiables** (workflow #26 abrir, #27 cerrar): ver [bug-tracker-template.md](bug-tracker-template.md). Toda entrada se abre **categorizada** (área en la cabecera; `Toca`, `Afecta a`, `Riesgo`, `Bloque` en su primera línea) con las listas cerradas del tracker: sin categorías no se planifica por bloques. Incluye plantilla mínima para activo, plantilla rica para gemelo, plantilla NO-BUG, operativa de reapertura, y comprobaciones de integridad ejecutadas en workflow I.
+**Plantillas copiables** (abrir y cerrar un bug): ver [bug-tracker-template.md](bug-tracker-template.md). Toda entrada se abre **categorizada** (área en la cabecera; `Toca`, `Afecta a`, `Riesgo`, `Bloque` en su primera línea) con las listas cerradas del tracker: sin categorías no se planifica por bloques. Incluye plantilla mínima para activo, plantilla rica para gemelo, plantilla NO-BUG, operativa de reapertura, y comprobaciones de integridad ejecutadas en workflow I.
 
 **Cómo se nombra un bug**: el título de la entrada es el síntoma con las palabras de quien lo reportó (el responsable, la sesión que desarrolla o QA; «Detectado por» dice quién) y ese nombre, abreviado, acompaña al identificador en toda mención —dentro del tracker y fuera de él—. Un identificador a secas no le dice nada a quien no vive en el tracker (invariante 63 de `SKILL.md`; plantilla §1 «Reglas»).
 

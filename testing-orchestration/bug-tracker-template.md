@@ -2,16 +2,14 @@
 
 Plantillas literales que la skill `testing-orchestration` usa para mantener el bug tracker dual:
 
-- **Workflow #26** (abrir bug) → plantilla §1 abajo, entrada se añade a `docs/analysis/051_bug_tracker.md` (activo).
-- **Workflow #27** (cerrar bug) → plantilla §2 abajo, entrada se **mueve** del activo al gemelo `docs/analysis/051_bug_tracker_history.md` en el **mismo commit** que aplica el fix.
+- **Abrir bug** → plantilla §1 abajo, entrada se añade a `{{bug_tracker_active}}` (activo).
+- **Cerrar bug** → plantilla §2 abajo, entrada se **mueve** del activo al gemelo `{{bug_tracker_history}}` en el **mismo commit** que aplica el fix.
 
-> **Nota de nomenclatura**: `#26`/`#27` son IDs heredados del catálogo de workflows del doc maestro de testing (doc 053); **no** pertenecen al esquema alfabético A-L del resto de la skill. Son, sin más, las operaciones *abrir* y *cerrar* del bug tracker dual. En un proyecto destino puedes renombrarlas: lo que importa es la operativa (abrir en el activo / mover al gemelo en el commit del fix), no el número.
-
-> Política: el activo es **mínimo de bugs abiertos / fixing**. Sin historial. Cuando el bug pasa a estado terminal (CORREGIDO / NO ES BUG / OBSOLETO / DUPLICADO / INFRA TEST mitigado), su entrada deja el activo. Workflow #27 garantiza la atomicidad (movimiento + fix en mismo commit).
+> Política: el activo es **mínimo de bugs abiertos / fixing**. Sin historial. Cuando el bug pasa a estado terminal (CORREGIDO / NO ES BUG / OBSOLETO / DUPLICADO / INFRA TEST mitigado), su entrada deja el activo. El cierre garantiza la atomicidad (movimiento + fix en mismo commit).
 
 ---
 
-## §1. Plantilla — Open bug (entrada en activo `051_bug_tracker.md`)
+## §1. Plantilla — Open bug (entrada en activo `{{bug_tracker_active}}`)
 
 Mantener mínima: lo justo para reproducir y diagnosticar. Detalles extensos (timelines, evidence dumps, post-mortems) van al gemelo cuando se cierre.
 
@@ -55,14 +53,14 @@ Mantener mínima: lo justo para reproducir y diagnosticar. Detalles extensos (ti
   los campos hay que releer todas las entradas para planificar (caso real: 108 entradas sin categoría, 2026-11), y una
   entrada de «solo tests» o «docs» no debe competir con una de dinero por el mismo hueco. Los campos se rellenan al ABRIR:
   quien detecta el fallo es quien sabe qué toca; después nadie lo sabe mejor.
-- ID `BUG-NNN` incremental, **nunca reutilizar**. Próximo ID disponible: ver `051_bug_tracker.md` §Numeración.
+- ID `BUG-NNN` incremental, **nunca reutilizar**. Próximo ID disponible: ver `{{bug_tracker_active}}` §Numeración.
 - IDs descartados / NO-BUG van al gemelo bajo prefijo `NOBUG-NNN` propio (numeración independiente).
-- Severidad: Crítica > Alta > Media > Baja (criterios en `051_bug_tracker.md` §Convenciones).
-- Si el fix se aplica en el mismo sprint que se descubre: la entrada nunca pasa por el activo — va directamente al gemelo con estado terminal (workflow #27 directo).
+- Severidad: Crítica > Alta > Media > Baja (criterios en `{{bug_tracker_active}}` §Convenciones).
+- Si el fix se aplica en el mismo sprint que se descubre: la entrada nunca pasa por el activo — va directamente al gemelo con estado terminal (cierre directo).
 
 ---
 
-## §2. Plantilla — Closed bug (mover al gemelo `051_bug_tracker_history.md`)
+## §2. Plantilla — Closed bug (mover al gemelo `{{bug_tracker_history}}`)
 
 Cuando un bug se cierra, su entrada **se reescribe** con esta plantilla más rica antes de moverla al gemelo. Mantener la causa raíz, evidencia, fix aplicado y lecciones para post-mortems.
 
@@ -96,7 +94,7 @@ Cuando un bug se cierra, su entrada **se reescribe** con esta plantilla más ric
 ```
 
 **Reglas**:
-- **Mismo commit que fix (operación cohesiva, no transaccional)**: el move (eliminar del activo + añadir al gemelo) y el fix de producción + tests de regresión + actualización de xfail viven en **un único commit**. La atomicidad la delega git, no el filesystem (Edit + Edit son operaciones distintas; solo el commit las une). Si el agente falla entre Edit 1 y Edit 2, hay duplicación temporal — el git status lo evidencia y se reconstituye antes del commit. Esto preserva el invariante "el bug aparece exactamente una vez al revisar git history" + `git log -- docs/analysis/051_bug_tracker_history.md` da timeline de cierres.
+- **Mismo commit que fix (operación cohesiva, no transaccional)**: el move (eliminar del activo + añadir al gemelo) y el fix de producción + tests de regresión + actualización de xfail viven en **un único commit**. La atomicidad la delega git, no el filesystem (Edit + Edit son operaciones distintas; solo el commit las une). Si el agente falla entre Edit 1 y Edit 2, hay duplicación temporal — el git status lo evidencia y se reconstituye antes del commit. Esto preserva el invariante "el bug aparece exactamente una vez al revisar git history" + `git log -- "$BUG_TRACKER_HISTORY"` da timeline de cierres.
 - **Sin duplicación**: el bug nunca aparece simultáneamente en ambos archivos. Si reabre, mover de vuelta al activo (operación inversa, mismo patrón).
 - **Conservar evidencia**: bloques de código, logs, timelines y referencias cruzadas se preservan. El gemelo es append-only y archivo de auditoría — no se trunca por brevedad.
 - **Sub-índice por dominio**: en cada migración o cada N entradas, revisar el §"Índice por dominio" del gemelo para reagrupar (Stripe webhooks, membership lifecycle, RBAC, ecommerce, etc.).
@@ -119,11 +117,11 @@ Cuando un comportamiento observado se confirma como **diseño correcto** (no bug
 
 ---
 
-## §4. Operación — workflow #26 (abrir bug)
+## §4. Operación — abrir bug
 
-Pasos que la skill ejecuta cuando dispara workflow #26 (frase `"abrir bug X"` o detección automática de fallo no transitorio):
+Pasos que la skill ejecuta al abrir un bug (frase `"abrir bug X"` o detección automática de fallo no transitorio):
 
-1. **Leer + asignar ID en una sola operación atómica del Edit**: leer `051_bug_tracker.md` §Numeración para obtener próximo BUG-NNN, e incrementarlo en el mismo Edit que añade la entrada (en lugar de dos Edits separados). Esto evita race conditions en sesiones concurrentes (poco probable en práctica pero correcto).
+1. **Leer + asignar ID en una sola operación atómica del Edit**: leer `{{bug_tracker_active}}` §Numeración para obtener próximo BUG-NNN, e incrementarlo en el mismo Edit que añade la entrada (en lugar de dos Edits separados). Esto evita race conditions en sesiones concurrentes (poco probable en práctica pero correcto).
 2. **Rellenar §1 plantilla** con:
    - Título corto del síntoma, con las palabras de quien lo reportó (regla del título, §1), y el ÁREA en la cabecera.
    - Los campos de categoría (`Bloque`, `Área`, `Toca`, `Afecta a`, `Riesgo`) con los valores de las listas cerradas del tracker.
@@ -137,9 +135,9 @@ Pasos que la skill ejecuta cuando dispara workflow #26 (frase `"abrir bug X"` o 
 
 ---
 
-## §5. Operación — workflow #27 (cerrar bug + mover a gemelo)
+## §5. Operación — cerrar bug + mover a gemelo
 
-Pasos que la skill ejecuta cuando dispara workflow #27 (frase `"cerrar bug Y"`, fix mergeado detectado):
+Pasos que la skill ejecuta al cerrar un bug (frase `"cerrar bug Y"`, fix mergeado detectado):
 
 1. **Localizar** entrada en activo: grep por `BUG-NNN`.
 2. **Reescribir** con §2 plantilla (más rica), incluyendo:
@@ -179,22 +177,22 @@ Workflow I (`/testing-orchestration status`) ejecuta entre otras comprobaciones:
 
 ```bash
 # Conteo de bugs por archivo
-grep -cE "^### BUG-" docs/analysis/051_bug_tracker.md
-grep -cE "^### BUG-" docs/analysis/051_bug_tracker_history.md
-grep -cE "^### NOBUG-" docs/analysis/051_bug_tracker_history.md
+grep -cE "^### BUG-" "$BUG_TRACKER_ACTIVE"
+grep -cE "^### BUG-" "$BUG_TRACKER_HISTORY"
+grep -cE "^### NOBUG-" "$BUG_TRACKER_HISTORY"
 
 # IDs duplicados (alerta si hay)
-{ grep -oE "BUG-[0-9]+" docs/analysis/051_bug_tracker.md;
-  grep -oE "BUG-[0-9]+" docs/analysis/051_bug_tracker_history.md; } | \
+{ grep -oE "BUG-[0-9]+" "$BUG_TRACKER_ACTIVE";
+  grep -oE "BUG-[0-9]+" "$BUG_TRACKER_HISTORY"; } | \
   sort | uniq -d
 # Output esperado: vacío. Si hay líneas → mismo ID en ambos archivos = anomalía.
 
 # Coherencia de numeración (próximo ID anunciado en activo §Numeración)
-grep -oE "Próximo ID disponible: \*\*BUG-[0-9]+\*\*" docs/analysis/051_bug_tracker.md
+grep -oE "Próximo ID disponible: \*\*BUG-[0-9]+\*\*" "$BUG_TRACKER_ACTIVE"
 
 # Bugs activos sin estado open/fixing (anomalía)
 awk '/^### BUG-/{title=$0} /^\*\*Estado\*\*:/{if (!/(open|fixing)/) print title": "$0}' \
-  docs/analysis/051_bug_tracker.md
+  "$BUG_TRACKER_ACTIVE"
 # Output esperado: vacío. Si hay líneas → entrada con estado terminal en activo (no se movió).
 ```
 

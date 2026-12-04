@@ -75,7 +75,7 @@ Detalle paso a paso de los 10 workflows orquestados por la skill. Cada uno con: 
 ./scripts/manage.sh build           # prod images
 ./scripts/manage.sh build:dev       # dev images
 ./scripts/manage.sh build:test      # test images
-./scripts/manage.sh up:dev          # NUNCA `up` en máquina dev (red proxy NAS)
+./scripts/manage.sh up:dev          # la variante de desarrollo que declare el peer doc
 ```
 
 **Criterio de "hecho"**: `up:dev` retorna sin error + `docker ps` muestra contenedores en `(healthy)` + **smoke test post-deploy verde**. La skill reporta `{{dev_url}}` (declarada en `CLAUDE.md`).
@@ -738,7 +738,7 @@ echo "=== Self-check completado: $ERRORS error(es) críticos ==="
 **Principios**:
 1. **Una sola máquina source-of-truth crea tags.** El comando `manage.sh version:tag` exige flag `--release` para impedir uso accidental en servers de deploy (dos máquinas creando `v0.5.1` en paralelo causaría colisión en `git push --tags`).
 2. **Los deploys NO crean tags; los consumen.** Cualquier server hace `git pull` → recibe el tag → `git describe` lo ve → el build embebe `GIT_DESCRIBE=v0.5.1` como build arg → `/api/version` lo expone.
-   **⚠️ Secuencia OBLIGATORIA en el server de deploy (incidente real 2026-07-13, v0.4.15)**: `git pull` puede traer el COMMIT sin el TAG (el tag se pushea segundos después del push de main; un fetch en medio se lo pierde) → el build hornea el tag ANTERIOR (v0.4.14) y la trazabilidad incidente↔código miente. Regla:
+   **⚠️ Secuencia OBLIGATORIA en el server de deploy (la ejecuta el responsable, invariante 64; incidente real 2026-07-13, v0.4.15)**: `git pull` puede traer el COMMIT sin el TAG (el tag se pushea segundos después del push de main; un fetch en medio se lo pierde) → el build hornea el tag ANTERIOR (v0.4.14) y la trazabilidad incidente↔código miente. Regla:
    ```bash
    git pull --ff-only origin main
    git fetch --tags origin                 # SIEMPRE, aunque el pull parezca al día
@@ -794,7 +794,7 @@ git show v0.0.1                               # inspeccionar
 git push origin v0.0.1                        # cuando estés conforme
 ```
 
-**En los servers de deploy** (NAS, staging) — flujo NORMAL:
+**En los servers de deploy** (NAS, staging) — flujo NORMAL. **Lo ejecuta el responsable**; Code se lo entrega como comando y no lo lanza por su cuenta (invariante 64):
 
 ```bash
 cd /volume1/docker/<stand>
@@ -1088,7 +1088,7 @@ serviría a un caso FUTURO. Señales típicas:
    - **Agnóstico** (testing, proceso, patrón portable) → **la skill**: invariante nuevo o paso de workflow.
    - **Específico del proyecto** (arquitectura, factoría concreta, sesgo de vertical) → **peer doc del
      proyecto** (`CLAUDE.md` / `docs/analysis/…`) y/o **memoria del agente**. NUNCA a la skill (es agnóstica;
-     un aprendizaje mal ubicado proyecto→skill rompe la portabilidad — ver "Adopción" e invariante 20).
+     un aprendizaje mal ubicado proyecto→skill rompe la portabilidad — ver la «Regla de redacción» de "Adopción al proyecto" en SKILL.md).
    - **Bug abierto** → **bug tracker dual** (invariante 10).
 3. **Preguntar al usuario** (conciso, 1 pregunta con la propuesta YA redactada): *"Esto parece un aprendizaje
    reutilizable: «‹línea›». ¿Lo añado a ‹destino›?"* → que solo tenga que decir sí / no / ajusta.
