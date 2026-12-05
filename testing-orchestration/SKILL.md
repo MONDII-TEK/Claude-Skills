@@ -161,6 +161,8 @@ Las diez primeras son la base operativa de todo run y van enteras. De la 11 en a
 62. **Una caché que se invalida por escrituras cuenta SOLO los cambios que alteran lo que sirve, y sus dependencias se miden, no se suponen** → [arquitectura](invariants/architecture.md)
 63. **Un identificador no es una descripción: toda referencia a una incidencia, un documento o un encargo lleva su id Y unas pocas palabras de qué es, con las palabras de quien lo contó** → [proceso](invariants/process.md)
 64. **En un entorno desplegado —todo el que no es el de desarrollo de tu máquina: preproducción, producción, un servidor compartido— Code no cambia nada por su cuenta: lee lo mínimo y cada escritura espera el «sí» explícito del responsable a ESA acción, después de habérsela descrito** → [proceso](invariants/process.md)
+65. **Todo fichero de código tiene un suelo de cobertura del 80 % de líneas en la batería completa, y el objetivo es el 90 %. Lo que queda fuera se declara con su motivo; nunca se excluye en silencio** → [tests](invariants/tests.md)
+66. **Una marca de «inestable» se revisa con el historial de baterías: el mismo mensaje repetido no es ruido, es una causa determinista, casi siempre una carrera del producto** → [tests](invariants/tests.md)
 
 ## Cuándo invocar esta skill
 
