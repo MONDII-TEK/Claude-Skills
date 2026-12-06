@@ -118,7 +118,7 @@ Las diez primeras son la base operativa de todo run y van enteras. De la 11 en a
 19. **Factoría / reutilización PRIMERO — nunca clonar bespoke lo que ya existe** → [arquitectura](invariants/architecture.md)
 20. **Las factorías de contenido multi-idioma y de SEO que declare el proyecto son obligatorias — nunca una solución a medida** → [arquitectura](invariants/architecture.md)
 21. **Producto white-label: nunca asumir el tipo de negocio del cliente** → [arquitectura](invariants/architecture.md)
-22. **Ningún cambio de comportamiento sin `test→red→fix→green` — y el test que confirma el rojo es E2E (workflow D). Los hotfixes NO están exentos. Si el arreglo lo usa una pantalla, el test manda la misma petición que ella (aclaración)** → [tests](invariants/tests.md)
+22. **Ningún cambio de comportamiento sin `test→red→fix→green` — y el test que confirma el rojo es E2E (workflow D). Los hotfixes NO están exentos** → [tests](invariants/tests.md)
 23. **Guardian de invalidación de caché en frontend (mutación → estado compartido stale)** → [interfaz](invariants/ui.md)
 24. **Enlaces de confirmación por email = IDEMPOTENTES (no consumir el token de un solo uso)** → [interfaz](invariants/ui.md)
 25. **Dynamic rendering = DOS documentos por URL — identifica cuál mira tu observador ANTES de diagnosticar** → [interfaz](invariants/ui.md)
@@ -163,6 +163,7 @@ Las diez primeras son la base operativa de todo run y van enteras. De la 11 en a
 64. **En un entorno desplegado —todo el que no es el de desarrollo de tu máquina: preproducción, producción, un servidor compartido— Code no cambia nada por su cuenta: lee lo mínimo y cada escritura espera el «sí» explícito del responsable a ESA acción, después de habérsela descrito** → [proceso](invariants/process.md)
 65. **Todo fichero de código tiene un suelo de cobertura del 80 % de líneas en la batería completa, y el objetivo es el 90 %. Lo que queda fuera se declara con su motivo; nunca se excluye en silencio** → [tests](invariants/tests.md)
 66. **Una marca de «inestable» se revisa con el historial de baterías: el mismo mensaje repetido no es ruido, es una causa determinista, casi siempre una carrera del producto** → [tests](invariants/tests.md)
+67. **El test de un arreglo reproduce la petición que manda el cliente real (cuerpo entero, cabeceras, secuencia) y el estado que ese cliente conserva; no la petición mínima que confirma tu hipótesis** → [tests](invariants/tests.md)
 
 ## Cuándo invocar esta skill
 
@@ -173,6 +174,7 @@ Casos típicos:
 - **El arranque llega escueto y nombra el trabajo por su ID** — «vamos con BUG-123», «seguimos con el doc 45, PR 2», «retomamos lo de X», «let's do BUG-N» — sin decir «feature» ni «fix». Es exactamente el mismo caso que el anterior y se carga la skill **antes** de leer código o editar: si el ID apunta a un doc de análisis con plan, ese plan se audita con workflow G (sobre todo §1, los tests EXISTENTES a re-correr, que los docs suelen omitir) y luego se ejecuta con workflow D por cambio. Por qué se escribe aparte: es la forma más frecuente de arrancar trabajo y la que menos palabras gatillo trae, así que es la que se escapa (caso real: un arranque así no cargó la skill y hubo que reconducir el trabajo a mitad).
 - **Vas a crear/redactar un doc de análisis que incluya el plan de implementación** ("vamos a crear un doc de análisis para abordar desde él los cambios, fixes, procedimientos y tasks") → workflow G. Por qué: ese documento ES el plan de diseño — si nace sin la estructura del plan-template (tests afectados, RBAC, i18n, gates, definition of done por PR) ni test contracts (§H) e invariantes (§G), los PRs posteriores heredan el gap y reaparece como regresión sin red. El trigger NO requiere que la sesión toque código ni ejecute tests: la skill aplica en la redacción del plan, no solo en su ejecución. (Aprendizaje 2026-07-14: se omitió cargar la skill ante "vamos a crear un doc de análisis…" por clasificarla como 'investigación pura'.)
 - **Un "hotfix" / "parche rápido" / serie de hotfixes** (aunque el usuario le quite importancia) → workflow D (`baseline→red→fix→green`), invariante 22. NO saltarse el test-first por ser "rápido", y el test que confirma el rojo es **E2E**: un unitario con mocks confirma tu hipótesis del bug, no el bug. Re-activar en CADA hotfix de una cadena.
+- **Un arreglo pasó su test y la validación por la UI lo ve fallar igual** → invariante 67: compara la petición del test con la que manda el cliente (cuerpo entero, cabeceras, caché) antes de tocar más código; rehaz el test con la del cliente y míralo en rojo.
 - **Vas a crear o tocar una factoría de DERIVADOS de un recurso** (variantes de imagen, miniaturas, formatos alternativos, recortes) → invariante 43: tests por tramos del espacio de entrada, ciclo de vida completo, legacy fabricado (incluido el dato del que depende la derivación) y traza de migración perezosa como contrato.
 - **Un hallazgo de Lighthouse / PageSpeed / Search Console / validador externo, o un cambio en el meta-html/dynamic rendering** → invariante 25: identificar con curl+UA qué documento (meta-html vs SPA) mira el observador + inventario de consumidores del endpoint.
 - **Un bug de "no se actualiza / queda stale hasta refresh"** (caché frontend) → invariante 23: localizar la mutación, invalidar la clave, auditar TODAS las vistas que muestran ese estado + red→green.
@@ -273,7 +275,7 @@ Detalle: [policies.md](policies.md) §flaky.
 - Manual user-perspective tests (rebuild dev, guion UI, audit reactiva, reporte clasificado): [manual-testing.md](manual-testing.md)
 - Audit post-run (run dir, archivos exigidos, formato veredicto, política DISCREPANCIA): [audit.md](audit.md)
 - Comandos referencia tabla completa con flags (`manage.sh test:*`, recovery, síntomas) y cómo se activa la skill (triggers): [commands-reference.md](commands-reference.md)
-- Texto completo de las invariantes 11-64, por tema: [tests](invariants/tests.md), [arquitectura](invariants/architecture.md), [proceso](invariants/process.md), [interfaz](invariants/ui.md)
+- Texto completo de las invariantes 11-67, por tema: [tests](invariants/tests.md), [arquitectura](invariants/architecture.md), [proceso](invariants/process.md), [interfaz](invariants/ui.md)
 - Alrededor de cada `test:*` (workflows B/C/D/F): pre-flight con el algoritmo de frescura de la imagen, matriz de flags y auditoría post-run: [running-tests.md](running-tests.md)
 - Emisión de la plantilla del plan G: [plan-template.md](plan-template.md) (sección final)
 - Instalación de la skill en Claude Code y scripts del proyecto que referencia: [installation.md](installation.md)

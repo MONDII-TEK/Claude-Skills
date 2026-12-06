@@ -203,6 +203,12 @@ grep -nE "PASSED|FAILED|ERROR|CRITICAL|InternalError" "${RUN_DIR}backend.log" | 
    pondrá verde con el fix aunque el bug siga vivo por el camino real —
    y encima dejará un test que aparenta cubrirlo.
 
+   Si el endpoint lo usa un cliente propio (pantalla, app, integración),
+   la petición del test es la que ese cliente manda: cuerpo entero (lo
+   que tenía cargado, no solo el campo que cambió), cabeceras y
+   secuencia; y se comprueba el estado que conserva —caché, versión—
+   (invariante 67).
+
    PROHIBIDO (invariantes 22 y 36) — dan verde falso:
      - inyectar webhooks con payload propio,
      - escribir/retocar la BBDD para colocar el escenario,
