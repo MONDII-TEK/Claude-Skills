@@ -118,7 +118,7 @@ Las diez primeras son la base operativa de todo run y van enteras. De la 11 en a
 19. **Factoría / reutilización PRIMERO — nunca clonar bespoke lo que ya existe** → [arquitectura](invariants/architecture.md)
 20. **Las factorías de contenido multi-idioma y de SEO que declare el proyecto son obligatorias — nunca una solución a medida** → [arquitectura](invariants/architecture.md)
 21. **Producto white-label: nunca asumir el tipo de negocio del cliente** → [arquitectura](invariants/architecture.md)
-22. **Ningún cambio de comportamiento sin `test→red→fix→green` — y el test que confirma el rojo es E2E (workflow D). Los hotfixes NO están exentos** → [tests](invariants/tests.md)
+22. **Ningún cambio de comportamiento sin `test→red→fix→green` — y el test que confirma el rojo es E2E (workflow D). Los hotfixes NO están exentos. Si el arreglo lo usa una pantalla, el test manda la misma petición que ella (aclaración)** → [tests](invariants/tests.md)
 23. **Guardian de invalidación de caché en frontend (mutación → estado compartido stale)** → [interfaz](invariants/ui.md)
 24. **Enlaces de confirmación por email = IDEMPOTENTES (no consumir el token de un solo uso)** → [interfaz](invariants/ui.md)
 25. **Dynamic rendering = DOS documentos por URL — identifica cuál mira tu observador ANTES de diagnosticar** → [interfaz](invariants/ui.md)
