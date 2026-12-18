@@ -276,7 +276,7 @@ Detalle: [policies.md](policies.md) §flaky.
 - Manual user-perspective tests (rebuild dev, guion UI, audit reactiva, reporte clasificado): [manual-testing.md](manual-testing.md)
 - Audit post-run (run dir, archivos exigidos, formato veredicto, política DISCREPANCIA): [audit.md](audit.md)
 - Comandos referencia tabla completa con flags (`manage.sh test:*`, recovery, síntomas) y cómo se activa la skill (triggers): [commands-reference.md](commands-reference.md)
-- Texto completo de las invariantes 11-67, por tema: [tests](invariants/tests.md), [arquitectura](invariants/architecture.md), [proceso](invariants/process.md), [interfaz](invariants/ui.md)
+- Texto completo de las invariantes 11-68, por tema: [tests](invariants/tests.md), [arquitectura](invariants/architecture.md), [proceso](invariants/process.md), [interfaz](invariants/ui.md)
 - Alrededor de cada `test:*` (workflows B/C/D/F): pre-flight con el algoritmo de frescura de la imagen, matriz de flags y auditoría post-run: [running-tests.md](running-tests.md)
 - Emisión de la plantilla del plan G: [plan-template.md](plan-template.md) (sección final)
 - Instalación de la skill en Claude Code y scripts del proyecto que referencia: [installation.md](installation.md)
