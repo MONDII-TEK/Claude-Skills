@@ -165,6 +165,7 @@ Las diez primeras son la base operativa de todo run y van enteras. De la 11 en a
 66. **Una marca de «inestable» se revisa con el historial de baterías: el mismo mensaje repetido no es ruido, es una causa determinista, casi siempre una carrera del producto** → [tests](invariants/tests.md)
 67. **El test de un arreglo reproduce la petición que manda el cliente real (cuerpo entero, cabeceras, secuencia) y el estado que ese cliente conserva; no la petición mínima que confirma tu hipótesis** → [tests](invariants/tests.md)
 68. **Una pregunta de decisión al responsable se entiende sola y con sus palabras; y lo que ya decidió no se le vuelve a preguntar, ni entero ni por casos** → [proceso](invariants/process.md)
+69. **Al auditar un entorno desplegado, cada hallazgo se clasifica primero como diseño (de Code: se sigue hasta su causa) o configuración (del responsable: una línea con dónde se arregla, y nada más)** → [proceso](invariants/process.md)
 
 ## Cuándo invocar esta skill
 
@@ -184,6 +185,7 @@ Casos típicos:
 - **Vas a AUDITAR o explorar código** (auditoría, diagnóstico de un bug, alcance de un fix o hotfix, feature nueva, refactor, revisar qué tests cubren algo) → invariante 27: se explora con el **grafo** (`codebase-memory-mcp`), no con `grep`. El grep sobre CÓDIGO es fallback de urgencia y obliga a declarar en el entregable que la cobertura es parcial. Por qué importa el orden: un inventario hecho por texto **parece completo y no lo está** — sus falsos negativos (alias de import, llamadas dinámicas, reexports, herencia) son justo los puntos que luego producen el defecto silencioso del invariante 37.
 - **Vas a cambiar un invariante GLOBAL**: añadir un guard que aborta, sustituir un camino por otro, restringir una configuración a menos valores (`choices=(...)`), o cambiar la firma de algo que se llama desde varios sitios → invariante 37: inventario por grafo de llamadores **y** de los tests que verifican la regla vieja, todo en el mismo commit. Conviene cargar la skill **antes** del cambio: después, lo que queda con la regla anterior sigue en verde y no hay señal que lo delate. Gatillo adicional: si te descubres parcheando el **segundo** caso por separado, ya estás dentro de este invariante.
 - **Vas a tocar un entorno desplegado** (preproducción, producción, un servidor compartido: mirar su estado, borrar un resto, desplegar) → invariante 64: se lee lo mínimo y cada escritura espera el «sí» explícito del responsable a esa acción.
+- **Vas a auditar un entorno desplegado** (indexación, redirecciones, avisos de un buscador o validador tras un despliegue) → invariante 69: cada hallazgo, diseño o configuración desde el principio; solo lo de diseño se investiga.
 - Quieres lanzar tests (`test:module / test:api / test:bg / test:stripe / test:full / test:unit`).
 - Diagnosticas `relation "users" does not exist`, `QueuePool limit`, `TimeoutError`, schema corruption.
 - Vas a marcar/desmarcar `xfail`, `stripe_flaky`, `bg_flaky`, `stripe_heavy`.
@@ -276,7 +278,7 @@ Detalle: [policies.md](policies.md) §flaky.
 - Manual user-perspective tests (rebuild dev, guion UI, audit reactiva, reporte clasificado): [manual-testing.md](manual-testing.md)
 - Audit post-run (run dir, archivos exigidos, formato veredicto, política DISCREPANCIA): [audit.md](audit.md)
 - Comandos referencia tabla completa con flags (`manage.sh test:*`, recovery, síntomas) y cómo se activa la skill (triggers): [commands-reference.md](commands-reference.md)
-- Texto completo de las invariantes 11-68, por tema: [tests](invariants/tests.md), [arquitectura](invariants/architecture.md), [proceso](invariants/process.md), [interfaz](invariants/ui.md)
+- Texto completo de las invariantes 11-69, por tema: [tests](invariants/tests.md), [arquitectura](invariants/architecture.md), [proceso](invariants/process.md), [interfaz](invariants/ui.md)
 - Alrededor de cada `test:*` (workflows B/C/D/F): pre-flight con el algoritmo de frescura de la imagen, matriz de flags y auditoría post-run: [running-tests.md](running-tests.md)
 - Emisión de la plantilla del plan G: [plan-template.md](plan-template.md) (sección final)
 - Instalación de la skill en Claude Code y scripts del proyecto que referencia: [installation.md](installation.md)
